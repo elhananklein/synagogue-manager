@@ -65,6 +65,8 @@ type Snapshot = {
   hebrewDate: string;
   gregorianDate: string;
   parasha: string;
+  occasionGreeting?: string | null;
+  chanukahText?: string | null;
   occasionIsChag?: boolean;
   candleLighting: string | null;
   havdalah: string | null;
@@ -944,6 +946,8 @@ function MainScreen({
         <div className="m-hero">
           {kicker ? <p className="m-hero-kicker">{kicker}</p> : null}
           <p className="m-hero-title">{parasha}</p>
+          {snapshot.occasionGreeting ? <p className="m-hero-date">{snapshot.occasionGreeting}</p> : null}
+          {snapshot.chanukahText ? <p className="m-hero-date">{snapshot.chanukahText}</p> : null}
           <p className="m-hero-date">{snapshot.gregorianDate}</p>
         </div>
       ) : null}
@@ -1030,6 +1034,8 @@ function MainInfoScreen({
         <div className="m-hero">
           {kicker ? <p className="m-hero-kicker">{kicker}</p> : null}
           <p className="m-hero-title">{parasha}</p>
+          {snapshot.occasionGreeting ? <p className="m-hero-date">{snapshot.occasionGreeting}</p> : null}
+          {snapshot.chanukahText ? <p className="m-hero-date">{snapshot.chanukahText}</p> : null}
           <p className="m-hero-date">{snapshot.hebrewDate}</p>
         </div>
       ) : (
@@ -1366,11 +1372,12 @@ function ShabbatScreen({
         .find((row) => row.totalMinutes >= nowMinutes) ?? null
     : null;
   const kicker = occasionKicker(shabbat.parasha, shabbat.isChag);
+  const heroTitle = [shabbat.parasha, shabbat.chanukahText?.trim()].filter(Boolean).join(" · ");
   return (
     <div className="space-y-3">
       <div className="m-hero">
         {kicker ? <p className="m-hero-kicker">{kicker}</p> : null}
-        <p className="m-hero-title">{shabbat.parasha}</p>
+        <p className="m-hero-title">{heroTitle}</p>
         {shabbat.haftarah?.name || shabbat.haftarah?.source ? (
           <p className="m-hero-haftarah">
             {shabbat.haftarah.name ? `הפטרת ${shabbat.haftarah.name}` : "הפטרה"}

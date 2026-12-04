@@ -676,6 +676,7 @@
 }
 .display.display--veryBold .display-hebrew-date,
 .display.display--veryBold .display-gregorian-date,
+.display.display--veryBold .display-chanukah,
 .display.display--veryBold .display-mevarchim {
   color: var(--vb-ink-soft, #2a3b58);
 }
@@ -694,10 +695,12 @@
 
 .display.display--veryBold.display-palette--classicBurgundy .display-main-date-card .display-gregorian-date,
 .display.display--veryBold.display-palette--classicBurgundy .display-main-date-card .display-hebrew-date,
+.display.display--veryBold.display-palette--classicBurgundy .display-main-date-card .display-chanukah,
 .display.display--veryBold.display-palette--classicBurgundy .display-main-date-card .display-mevarchim,
 .display.display--veryBold.display-palette--classicBurgundy .display-main-date-card .display-occasion-greeting,
 .display.display--veryBold[data-display-palette="classicBurgundy"] .display-main-date-card .display-gregorian-date,
 .display.display--veryBold[data-display-palette="classicBurgundy"] .display-main-date-card .display-hebrew-date,
+.display.display--veryBold[data-display-palette="classicBurgundy"] .display-main-date-card .display-chanukah,
 .display.display--veryBold[data-display-palette="classicBurgundy"] .display-main-date-card .display-mevarchim,
 .display.display--veryBold[data-display-palette="classicBurgundy"] .display-main-date-card .display-occasion-greeting {
   color: #f3d48a;
@@ -966,6 +969,7 @@
 }
 
 .display.display--veryBold .display-shabbat-parasha,
+.display.display--veryBold .display-shabbat-chanukah,
 .display.display--veryBold .display-shabbat-mevarchim {
   color: var(--vb-ink, #152238);
   text-align: start;
@@ -1411,6 +1415,7 @@
   }
   .display.display--veryBold .display-shabbat-heading,
   .display.display--veryBold .display-shabbat-parasha,
+  .display.display--veryBold .display-shabbat-chanukah,
   .display.display--veryBold .display-shabbat-mevarchim,
   .display.display--veryBold .display-shabbat-haftarah {
     align-items: center;

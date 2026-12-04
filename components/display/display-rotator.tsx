@@ -61,6 +61,7 @@ type Snapshot = {
   gregorianDate: string;
   parasha: string;
   occasionGreeting?: string | null;
+  chanukahText?: string | null;
   occasionIsChag?: boolean;
   candleLighting: string | null;
   havdalah: string | null;
@@ -624,6 +625,7 @@ export function DisplayRotator({
     havdalahLabel?: string;
     prayers: Array<{ label: string; time: string }>;
     mevarchimText?: string | null;
+    chanukahText?: string | null;
     agenda?: Array<{ itemTime: string | null; content: string }>;
     agendaDays?: WallShabbatAgendaDay[];
     erevIso?: string;
@@ -1768,7 +1770,10 @@ export function DisplayRotator({
                         const occasion = shabbat?.parasha || snapshot.parasha;
                         const isChag = Boolean(shabbat?.isChag);
                         const weekdayChag = isChag && !shabbat?.isShabbatWeekend;
-                        const title = isVeryBold
+                        const chanukah = shabbat?.chanukahText?.trim() || "";
+                        const withChanukah = (base: string) =>
+                          chanukah ? (base ? `${base} · ${chanukah}` : chanukah) : base;
+                        const titleBase = isVeryBold
                           ? weekdayChag
                             ? occasion || "יום טוב"
                             : "שבת"
@@ -1776,13 +1781,16 @@ export function DisplayRotator({
                             ? occasion || "יום טוב"
                             : "שבת קודש";
                         // ב־veryBold הכותרת מוסתרת — שם החג/הפרשה חייב להיות בשורה הנראית.
-                        const subtitle = isVeryBold
+                        const subtitleBase = isVeryBold
                           ? occasion || (isChag ? "חג" : "")
                           : isChag
                             ? shabbat?.isShabbatWeekend
                               ? "שבת"
                               : ""
                             : occasion;
+                        // חנוכה על השורה הראשונה הנראית: ב־veryBold זו שורת הפרשה, אחרת הכותרת.
+                        const title = isVeryBold ? titleBase : withChanukah(titleBase);
+                        const subtitle = isVeryBold ? withChanukah(subtitleBase) : subtitleBase;
                         return (
                           <>
                             <p className="display-shabbat-title">{title}</p>
@@ -1971,6 +1979,7 @@ function PrimaryInfoStack({
           {snapshot.occasionGreeting ? (
             <p className="display-occasion-greeting">{snapshot.occasionGreeting}</p>
           ) : null}
+          {snapshot.chanukahText ? <p className="display-chanukah">{snapshot.chanukahText}</p> : null}
           {mevarchimText ? <p className="display-mevarchim">{mevarchimText}</p> : null}
           {hideChromeDates ? (
             <p className="display-gregorian-date">{snapshot.gregorianDate}</p>

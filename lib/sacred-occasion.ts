@@ -163,6 +163,44 @@ function holidayFlagsOn(isoDate: string): number {
   }, 0);
 }
 
+const CHANUKAH_DAY_LETTERS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ז׳", "ח׳"] as const;
+
+/**
+ * תווית חנוכה לתצוגה: ערב / «חנוכה · נר א׳»… לפי יום המועד (לא מספר הנרות של Hebcal ללילה).
+ * Hebcal מסמן ביום א׳ «2 Candles» (הדלקה הלילה) — אנחנו מציגים את יום החנוכה עצמו.
+ */
+export function chanukahDisplayLabel(isoDate: string): string | null {
+  const hd = hdateFromIso(isoDate);
+  if (!hd) return null;
+  for (const ev of getHolidaysOnDate(hd, true) ?? []) {
+    const desc = ev.getDesc();
+    const eventFlags = ev.getFlags();
+    if (/Chanukah:\s*8th\s*Day/i.test(desc)) {
+      return `חנוכה · נר ${CHANUKAH_DAY_LETTERS[7]}`;
+    }
+    const match = /Chanukah:\s*(\d+)\s*Candles?/i.exec(desc);
+    if (!match) continue;
+    const candles = Number(match[1]);
+    if (!Number.isFinite(candles)) continue;
+    if (eventFlags & flags.EREV) {
+      return candles === 1 ? "ערב חנוכה" : null;
+    }
+    if (candles >= 2 && candles <= 8) {
+      return `חנוכה · נר ${CHANUKAH_DAY_LETTERS[candles - 2]}`;
+    }
+    if (candles === 1) {
+      return `חנוכה · נר ${CHANUKAH_DAY_LETTERS[0]}`;
+    }
+  }
+  return null;
+}
+
+/** חנוכה (לא רק ערב) — בלי להפוך ליום טוב. */
+export function isChanukahOnDate(isoDate: string): boolean {
+  const label = chanukahDisplayLabel(isoDate);
+  return Boolean(label && label !== "ערב חנוכה");
+}
+
 /**
  * ברכה לאריח הפרשה במסך הראשי המצומצם (ערב שבת/חג, שבת, חג).
  * ערב נמדד לפי היום הבא.
@@ -183,7 +221,9 @@ export function occasionGreeting(isoDate: string): string | null {
   if (eventFlags & flags.CHOL_HAMOED) {
     return isSaturday ? "שבת שלום וחג שמח" : "חג שמח";
   }
-  if (isSaturday) return "שבת שלום";
+  if (isSaturday) {
+    return isChanukahOnDate(focusIso) ? "שבת שלום וחנוכה שמח" : "שבת שלום";
+  }
   return null;
 }
 

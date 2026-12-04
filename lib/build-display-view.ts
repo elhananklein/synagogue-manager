@@ -17,7 +17,7 @@ import { getPublishedShabbatAgendaItems } from "@/lib/shabbat-agenda";
 import { agendaTimedRowsForIso, erevMinchaTimeFromShabbatAgenda } from "@/lib/shabbat-schedule-periods";
 import { filterDailyLearningByKeys } from "@/lib/daily-learning-catalog";
 import { resolveViewIsoDate } from "@/lib/view-date";
-import { dayOccasionCaption, erevOccasionTitle, isChagOnDate, isErevShabbatonDate, isOccasionScreenDay, preferredOccasionDayIndex, resolveOccasionCluster, resolveOccasionLabel } from "@/lib/sacred-occasion";
+import { chanukahDisplayLabel, dayOccasionCaption, erevOccasionTitle, isChagOnDate, isErevShabbatonDate, isOccasionScreenDay, preferredOccasionDayIndex, resolveOccasionCluster, resolveOccasionLabel } from "@/lib/sacred-occasion";
 import type { HaftarahMinhag } from "@/lib/haftarah-minhag";
 import { readJerusalemClock } from "@/lib/jerusalem-clock";
 import {
@@ -82,6 +82,8 @@ export type DisplayShabbat = {
   prayers: Array<{ label: string; time: string }>;
   /** שבת מברכין לשבת המוצגת (אם רלוונטי) */
   mevarchimText: string | null;
+  /** חנוכה בשבת/ביום המוצג בלוח השבת */
+  chanukahText: string | null;
   /** לוח ידני שטוח (כל הימים לפי הסדר) — תאימות ולוח מלא */
   agenda: Array<{ itemTime: string | null; content: string }>;
   /** ימי שבתון עם תוכן; ערב יום 1 אינו יום נפרד */
@@ -536,6 +538,11 @@ export async function buildDisplayView(params: DisplayViewParams): Promise<Displ
     }
     const lastDayIsChag = Boolean(cluster.days[cluster.days.length - 1]?.isChag);
     const candleIsAlsoShabbat = isShabbatWeekend || jsWeekdayFromIsoDate(cluster.erevIso) === 5;
+    const saturdayMeta = cluster.days.find((day) => day.isSaturday);
+    const shabbatChanukahText =
+      (saturdayMeta ? chanukahDisplayLabel(saturdayMeta.iso) : null) ||
+      cluster.days.map((day) => chanukahDisplayLabel(day.iso)).find((label) => Boolean(label)) ||
+      null;
     shabbat = {
       parasha: occasionLabel,
       isChag,
@@ -561,6 +568,7 @@ export async function buildDisplayView(params: DisplayViewParams): Promise<Displ
           )
         : [],
       mevarchimText: weekMevarchimText,
+      chanukahText: shabbatChanukahText,
       agenda: publishedAgenda.map((item) => ({
         itemTime: item.itemTime,
         content: item.content

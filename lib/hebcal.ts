@@ -3,7 +3,7 @@ import type { HebcalLeyningItem } from "@/lib/haftarah";
 import { toHebrewDailyLearningDetail } from "@/lib/hebcal-learning-detail-hebrew";
 import { publicFastKind, resolveLiturgicalTiles, resolvePublicFastName } from "@/lib/liturgical-additions";
 import { FAST_CATALOG_KEY } from "@/lib/parasha-prayer-catalog";
-import { applyOccasionDisplayLabel, erevOccasionTitle, isChagOnDate, isErevShabbatonDate, occasionGreeting, weekdayParashaDisplayLabel, weeklyOccasionIso } from "@/lib/sacred-occasion";
+import { applyOccasionDisplayLabel, chanukahDisplayLabel, erevOccasionTitle, isChagOnDate, isErevShabbatonDate, occasionGreeting, weekdayParashaDisplayLabel, weeklyOccasionIso } from "@/lib/sacred-occasion";
 import { birkatHashanimLabel, type HaftarahMinhag } from "@/lib/haftarah-minhag";
 import { DEFAULT_SCHEDULE_ZMANIM_KEYS, resolveScheduleZmanimKeys, zmanLabelForKey } from "@/lib/zmanim-catalog";
 import type { SynagogueZmanimLocation } from "@/lib/display-config";
@@ -47,6 +47,8 @@ export type DisplaySnapshot = {
   parasha: string;
   /** ברכה לאריח במסך הראשי המצומצם: שבת שלום / חג שמח / שנה טובה וכו' */
   occasionGreeting: string | null;
+  /** חנוכה (או ערב חנוכה) — שורה משנית ליד הפרשה, בלי להפוך ליום טוב */
+  chanukahText: string | null;
   /** היום הוא יום טוב */
   occasionIsChag: boolean;
   candleLighting: string | null;
@@ -793,6 +795,7 @@ export async function getDisplaySnapshot(
     gregorianDate: gregorianDateLabelForIso(halachicIso),
     parasha,
     occasionGreeting: occasionGreeting(halachicIso),
+    chanukahText: chanukahDisplayLabel(halachicIso),
     occasionIsChag: todayIsChag,
     candleLighting,
     havdalah,

@@ -629,6 +629,7 @@ optgroup {
     opacity: 0.92;
   }
 
+  .display-chanukah,
   .display-mevarchim {
     margin-top: 0.35rem;
     font-size: clamp(1.5rem, 3.2vmin, 2.4rem);
@@ -2301,6 +2302,7 @@ optgroup {
     text-align: center;
     margin: 0;
   }
+  .display-shabbat-chanukah,
   .display-shabbat-mevarchim {
     margin: 0;
     font-size: clamp(1.9rem, 4.6vmin, 3.4rem);
@@ -2681,6 +2683,7 @@ optgroup {
       container-type: inline-size;
     }
     .display-shabbat-parasha,
+    .display-shabbat-chanukah,
     .display-shabbat-mevarchim,
     .display-shabbat-haftarah {
       text-align: start;
@@ -2714,6 +2717,7 @@ optgroup {
     .display-shabbat-parasha {
       font-size: clamp(3.1rem, 7.8vmin, 6rem);
     }
+    .display-shabbat-chanukah,
     .display-shabbat-mevarchim {
       font-size: clamp(2.1rem, 5vmin, 3.7rem);
     }
