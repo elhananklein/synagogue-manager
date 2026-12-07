@@ -63,7 +63,8 @@ type ScreenInput = {
     | "bulletin"
     | "fullSchedule"
     | "netz"
-    | "lessons";
+    | "lessons"
+    | "chanukah";
   sortOrder: number;
   durationSeconds: number;
   enabled: boolean;

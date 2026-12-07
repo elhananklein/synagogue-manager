@@ -1207,6 +1207,18 @@
   color: var(--m-ink-soft);
 }
 
+.m-clock-panel .display-chanukah-board {
+  color: var(--m-ink);
+}
+
+.m-clock-panel .display-chanukah-title {
+  color: var(--m-ink);
+}
+
+.m-clock-panel .display-chanukah-greeting {
+  color: var(--m-ink-soft);
+}
+
 .m-fast-title {
   margin: 0;
   font-size: clamp(1.55rem, 6.2vw, 2.15rem);

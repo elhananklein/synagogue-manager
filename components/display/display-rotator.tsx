@@ -19,6 +19,7 @@ import { groupShabbatScheduleByPeriod, type ShabbatScheduleRow } from "@/lib/sha
 import { FAST_END_LABEL, FAST_START_LABEL, WEEKDAY_ONLY_COMPACT_TILES } from "@/lib/liturgical-additions";
 import { NetzBoard, useNetzWindowOpen } from "@/components/display/netz-board";
 import { LessonsScreenBoard } from "@/components/display/lessons-screen-board";
+import { ChanukahScreenBoard } from "@/components/display/chanukah-screen-board";
 import { useHideMainPrayerTimes } from "@/hooks/use-hide-main-prayer-times";
 import type { NetzPhase } from "@/lib/netz-board";
 import type { LessonsScreenDay } from "@/lib/lessons-types";
@@ -36,7 +37,8 @@ type ScreenKey =
   | "bulletin"
   | "fullSchedule"
   | "netz"
-  | "lessons";
+  | "lessons"
+  | "chanukah";
 
 type RotatorScreen = {
   screenKey: ScreenKey;
@@ -62,6 +64,8 @@ type Snapshot = {
   parasha: string;
   occasionGreeting?: string | null;
   chanukahText?: string | null;
+  chanukahScreenTitle?: string | null;
+  chanukahLitCandles?: number | null;
   occasionIsChag?: boolean;
   candleLighting: string | null;
   havdalah: string | null;
@@ -85,6 +89,7 @@ type Snapshot = {
 /** Auto-scroll for "זמני היום ותפילות" — set here so deploys always pick up pace changes (inline beats stale CSS). */
 const TIMES_LIST_SCROLL_DURATION_SEC = 120;
 const TONIGHT_PRAYER_GRACE_MINUTES = 15;
+const WEEKDAY_HE = ["יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת"] as const;
 
 /**
  * WoodSilver בלבד: כותרת יום|שעון|תאריך עברי במסגרת עגולה, תוספות+דף במסגרת עגולה, ללא רשימת זמני תפילה.
@@ -706,6 +711,7 @@ export function DisplayRotator({
       if (!s.enabled) return false;
       if (s.screenKey === "shabbat" && !shabbat) return false;
       if (s.screenKey === "omer" && !snapshot.omerText) return false;
+      if (s.screenKey === "chanukah" && !snapshot.chanukahText) return false;
       if (s.screenKey === "fast" && !snapshot.fastName) return false;
       if (s.screenKey === "bulletin" && bulletinItems.length === 0) return false;
       if (s.screenKey === "netz" && !netzVisible) return false;
@@ -716,6 +722,7 @@ export function DisplayRotator({
     previewNetz,
     screens,
     snapshot.omerText,
+    snapshot.chanukahText,
     snapshot.fastName,
     shabbat,
     bulletinItems.length,
@@ -910,19 +917,13 @@ export function DisplayRotator({
   const nowMinutes = nowJerusalem.getHours() * 60 + nowJerusalem.getMinutes();
   /** הקיר תמיד חי: אם הוא כבר על היום הבא, זה הגלגול של צאת הכוכבים */
   const scheduleNow = (isIsoDate(viewDate) ? scheduleNowMinutes(viewDate, nowMinutes, true) : null) ?? nowMinutes;
-  const jerusalemJsDay = nowJerusalem.getDay();
-  const jerusalemWeekdayLong =
-    jerusalemJsDay === 6
-      ? "שבת"
-      : new Intl.DateTimeFormat("he-IL", {
-          weekday: "long",
-          timeZone: "Asia/Jerusalem"
-        }).format(nowJerusalem);
   const [viewYear, viewMonth, viewDay] = (viewDate || "").split("-").map(Number);
   const viewJsDay =
     Number.isFinite(viewYear) && Number.isFinite(viewMonth) && Number.isFinite(viewDay)
       ? new Date(Date.UTC(viewYear, viewMonth - 1, viewDay, 12, 0, 0)).getUTCDay()
-      : jerusalemJsDay;
+      : nowJerusalem.getDay();
+  // לפי viewDate (זהה בשרת ובלקוח) — לא Date.now(), כדי למנוע hydration mismatch
+  const jerusalemWeekdayLong = WEEKDAY_HE[viewJsDay] ?? "יום ראשון";
   /** לפי היום ההלכתי (viewDate), לא לפי שעון אזרחי — אחרי צאת שבת לא מציגים זמני השבוע הבא. */
   const headerCandleLighting = shabbat?.candleLighting ?? (viewJsDay === 5 || viewJsDay === 6 ? snapshot.candleLighting : null);
   const headerHavdalah = shabbat?.havdalah ?? (viewJsDay === 5 || viewJsDay === 6 ? snapshot.havdalah : null);
@@ -1350,6 +1351,21 @@ export function DisplayRotator({
             )}
           >
             <p className="display-omer-line">{snapshot.omerText}</p>
+          </section>
+        ) : null}
+
+        {currentScreen === "chanukah" ? (
+          <section
+            className={cn(
+              "display-clock-screen display-card display-chanukah-screen",
+              isWoodSilverRevolution && "display-clock-screen--ws-revolution",
+              style === "classic" && useCenterClockBand && "display-clock-screen--classic-band"
+            )}
+          >
+            <ChanukahScreenBoard
+              title={snapshot.chanukahScreenTitle ?? snapshot.chanukahText}
+              litCandles={snapshot.chanukahLitCandles}
+            />
           </section>
         ) : null}
 
@@ -1971,15 +1987,16 @@ function PrimaryInfoStack({
           ? "display-main-additions display-main-additions--four"
           : "display-main-additions";
 
+  const parashaLine = [snapshot.parasha, snapshot.chanukahText?.trim()].filter(Boolean).join(" · ");
+
   return (
     <>
       <Card className="display-card display-main-date-card">
         <CardContent className="display-main-date-content !p-0">
-          <p className="display-parasha">{snapshot.parasha}</p>
+          <p className="display-parasha">{parashaLine}</p>
           {snapshot.occasionGreeting ? (
             <p className="display-occasion-greeting">{snapshot.occasionGreeting}</p>
           ) : null}
-          {snapshot.chanukahText ? <p className="display-chanukah">{snapshot.chanukahText}</p> : null}
           {mevarchimText ? <p className="display-mevarchim">{mevarchimText}</p> : null}
           {hideChromeDates ? (
             <p className="display-gregorian-date">{snapshot.gregorianDate}</p>

@@ -18,6 +18,7 @@ export async function GET(request: Request) {
       minyanId: param(searchParams, "minyanId"),
       forceYaaleh: param(searchParams, "forceYaaleh"),
       forceOmer: param(searchParams, "forceOmer"),
+      forceChanukah: param(searchParams, "forceChanukah"),
       forceAdditions: param(searchParams, "forceAdditions"),
       forceTile: forceTile.length ? forceTile : undefined,
       style: param(searchParams, "style"),

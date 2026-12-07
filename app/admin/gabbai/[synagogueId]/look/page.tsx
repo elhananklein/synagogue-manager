@@ -36,6 +36,7 @@ const SCREEN_OPTIONS: Array<{ key: ScreenKey; label: string }> = [
   { key: "clock", label: "שעון" },
   { key: "netz", label: "לוח הנץ — ספירה לאחור" },
   { key: "omer", label: "ספירת העומר" },
+  { key: "chanukah", label: "חנוכה — נרות" },
   { key: "fast", label: "צום" },
   { key: "halacha", label: "הלכה יומית" },
   { key: "dailyLearning", label: "לימוד יומי" },
@@ -298,7 +299,10 @@ export default function GabbaiLookPage({
 
       <GabbaiSection title="מסכים מתחלפים" summary={screensSummary(minyan.screens)}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">מה יופיע על הקיר, ובאיזה סדר. החצים משנים סדר.</p>
+          <p className="text-sm text-muted-foreground">
+            מה יופיע על הקיר, ובאיזה סדר. החצים משנים סדר. מסך חנוכה מופיע רק מערב חנוכה עד נר שמיני (אחרי
+            supabase/chanukah-screen-migration.sql).
+          </p>
           <Button
             type="button"
             variant="outline"

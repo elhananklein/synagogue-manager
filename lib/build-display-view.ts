@@ -36,6 +36,7 @@ export type DisplayViewParams = {
   minyanId?: string | string[];
   forceYaaleh?: string | string[];
   forceOmer?: string | string[];
+  forceChanukah?: string | string[];
   forceAdditions?: string | string[];
   /** תצוגה מקדימה של אריח בודד, למשל forceTile=aneinu */
   forceTile?: string | string[];
@@ -378,6 +379,8 @@ export async function buildDisplayView(params: DisplayViewParams): Promise<Displ
   const forceYaaleh = forceYaalehRaw === "1" || forceYaalehRaw === "true";
   const forceOmerRaw = singleQueryParam(params.forceOmer);
   const forceOmer = forceOmerRaw === "1" || forceOmerRaw === "true";
+  const forceChanukahRaw = singleQueryParam(params.forceChanukah);
+  const forceChanukah = forceChanukahRaw === "1" || forceChanukahRaw === "true";
   const forceAdditionsRaw = singleQueryParam(params.forceAdditions);
   const forceAdditions = forceAdditionsRaw === "1" || forceAdditionsRaw === "true";
   const forceTileRaw = Array.isArray(params.forceTile)
@@ -388,7 +391,7 @@ export async function buildDisplayView(params: DisplayViewParams): Promise<Displ
   const forceTileKeys = forceTileRaw.flatMap((value) => String(value).split(/[,+|]/));
   const forcedTiles = previewTilesFromKeys(forceTileKeys);
   const displaySnapshot =
-    forceYaaleh || forceOmer || forceAdditions || forcedTiles.length
+    forceYaaleh || forceOmer || forceChanukah || forceAdditions || forcedTiles.length
       ? {
           ...snapshot,
           ...(forceYaaleh ? { amidahAdditionText: "יעלה ויבוא" as const } : {}),
@@ -396,6 +399,13 @@ export async function buildDisplayView(params: DisplayViewParams): Promise<Displ
             ? {
                 omerText: "היום שלושה עשר יום שהם שבוע אחד ושישה ימים בעומר",
                 omerShortText: formatOmerShortLabel(13)
+              }
+            : {}),
+          ...(forceChanukah
+            ? {
+                chanukahText: "חנוכה · נר ג׳",
+                chanukahScreenTitle: "נר שלישי של חנוכה",
+                chanukahLitCandles: 3
               }
             : {}),
           ...(forceAdditions

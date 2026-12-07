@@ -25,7 +25,8 @@ export type ScreenKey =
   | "bulletin"
   | "fullSchedule"
   | "netz"
-  | "lessons";
+  | "lessons"
+  | "chanukah";
 
 export type PrayerSetting = {
   category: PrayerCategory;

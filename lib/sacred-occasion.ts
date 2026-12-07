@@ -164,41 +164,81 @@ function holidayFlagsOn(isoDate: string): number {
 }
 
 const CHANUKAH_DAY_LETTERS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ז׳", "ח׳"] as const;
+const CHANUKAH_NIGHT_ORDINALS = [
+  "ראשון",
+  "שני",
+  "שלישי",
+  "רביעי",
+  "חמישי",
+  "שישי",
+  "שביעי",
+  "שמיני"
+] as const;
+
+export type ChanukahInfo = {
+  /** שורה קצרה ליד הפרשה / סינון מסך */
+  label: string;
+  /** כותרת למסך חנוכה — «נר שלישי של חנוכה» */
+  screenTitle: string;
+  /** כמה נרות דולקים — יום החנוכה (לא מספר ההדלקה של Hebcal ללילה הבא) */
+  litCandles: number;
+  isErev: boolean;
+};
+
+function chanukahInfoForDay(day: number, isErev = false): ChanukahInfo {
+  const idx = Math.max(0, Math.min(7, day - 1));
+  if (isErev) {
+    return {
+      label: "ערב חנוכה",
+      screenTitle: "ערב חנוכה",
+      litCandles: 1,
+      isErev: true
+    };
+  }
+  return {
+    label: `חנוכה · נר ${CHANUKAH_DAY_LETTERS[idx]}`,
+    screenTitle: `נר ${CHANUKAH_NIGHT_ORDINALS[idx]} של חנוכה`,
+    litCandles: day,
+    isErev: false
+  };
+}
 
 /**
- * תווית חנוכה לתצוגה: ערב / «חנוכה · נר א׳»… לפי יום המועד (לא מספר הנרות של Hebcal ללילה).
- * Hebcal מסמן ביום א׳ «2 Candles» (הדלקה הלילה) — אנחנו מציגים את יום החנוכה עצמו.
+ * חנוכה לפי Hebcal: ערב עד יום שמיני.
+ * Hebcal מסמן ביום א׳ «2 Candles» (הדלקת הלילה) — אנחנו מציגים את יום המועד (נר ראשון…שמיני).
  */
-export function chanukahDisplayLabel(isoDate: string): string | null {
+export function resolveChanukahInfo(isoDate: string): ChanukahInfo | null {
   const hd = hdateFromIso(isoDate);
   if (!hd) return null;
   for (const ev of getHolidaysOnDate(hd, true) ?? []) {
     const desc = ev.getDesc();
     const eventFlags = ev.getFlags();
     if (/Chanukah:\s*8th\s*Day/i.test(desc)) {
-      return `חנוכה · נר ${CHANUKAH_DAY_LETTERS[7]}`;
+      return chanukahInfoForDay(8);
     }
     const match = /Chanukah:\s*(\d+)\s*Candles?/i.exec(desc);
     if (!match) continue;
     const candles = Number(match[1]);
-    if (!Number.isFinite(candles)) continue;
+    if (!Number.isFinite(candles) || candles < 1 || candles > 8) continue;
     if (eventFlags & flags.EREV) {
-      return candles === 1 ? "ערב חנוכה" : null;
+      if (candles !== 1) continue;
+      return chanukahInfoForDay(1, true);
     }
-    if (candles >= 2 && candles <= 8) {
-      return `חנוכה · נר ${CHANUKAH_DAY_LETTERS[candles - 2]}`;
-    }
-    if (candles === 1) {
-      return `חנוכה · נר ${CHANUKAH_DAY_LETTERS[0]}`;
-    }
+    // 2 Candles → יום א׳; 8 Candles → יום ז׳
+    if (candles >= 2) return chanukahInfoForDay(candles - 1);
+    return chanukahInfoForDay(1);
   }
   return null;
 }
 
+export function chanukahDisplayLabel(isoDate: string): string | null {
+  return resolveChanukahInfo(isoDate)?.label ?? null;
+}
+
 /** חנוכה (לא רק ערב) — בלי להפוך ליום טוב. */
 export function isChanukahOnDate(isoDate: string): boolean {
-  const label = chanukahDisplayLabel(isoDate);
-  return Boolean(label && label !== "ערב חנוכה");
+  const info = resolveChanukahInfo(isoDate);
+  return Boolean(info && !info.isErev);
 }
 
 /**

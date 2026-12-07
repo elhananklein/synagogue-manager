@@ -92,7 +92,8 @@ export type ScreenKey =
   | "bulletin"
   | "fullSchedule"
   | "netz"
-  | "lessons";
+  | "lessons"
+  | "chanukah";
 
 export type HavdalahMode = "tzeit" | "minutes";
 

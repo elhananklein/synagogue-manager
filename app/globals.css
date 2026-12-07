@@ -1075,6 +1075,196 @@ optgroup {
     max-width: 18em;
   }
 
+  .display-chanukah-screen {
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+    padding: clamp(0.45rem, 1.4vmin, 1rem) !important;
+  }
+
+  .display-chanukah-board {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: clamp(0.45rem, 1.4vmin, 0.85rem);
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .display-chanukah-split {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(0.85rem, 2.4vmin, 1.75rem);
+    align-items: stretch;
+  }
+
+  .display-chanukah-mizmor {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(0.55rem, 1.6vmin, 1.1rem);
+    border-inline-end: 1px solid rgb(148 120 50 / 0.28);
+  }
+
+  .display-chanukah-mizmor-scroll {
+    width: 100%;
+    max-height: 100%;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.28em;
+    text-align: center;
+  }
+
+  .display-chanukah-mizmor-scroll {
+    scrollbar-width: none; /* Firefox */
+  }
+
+  .display-chanukah-mizmor-scroll::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+
+  .display-chanukah-mizmor-line {
+    margin: 0;
+    font-size: clamp(1.05rem, 2.45vmin, 1.95rem);
+    font-weight: 700;
+    line-height: 1.35;
+    color: inherit;
+  }
+
+  .display-chanukah-mizmor-line--title {
+    font-size: clamp(1.25rem, 2.9vmin, 2.35rem);
+    font-weight: 800;
+    margin-bottom: 0.35em;
+  }
+
+  .display-chanukah-hero {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.55rem, 1.8vmin, 1.15rem);
+    text-align: center;
+  }
+
+  .display-chanukah-title {
+    margin: 0;
+    flex: 0 0 auto;
+    font-size: clamp(2.2rem, 5.6vmin, 4.6rem);
+    font-weight: 800;
+    line-height: 1.12;
+    max-width: 14em;
+    color: inherit;
+  }
+
+  .display-chanukah-title--top {
+    width: 100%;
+    max-width: none;
+    align-self: stretch;
+    text-align: center;
+    margin: 0;
+    padding-block: 0.1rem;
+    font-size: clamp(1.7rem, 4.6vmin, 3.3rem);
+    line-height: 1.05;
+  }
+
+  .display-chanukah-greeting {
+    margin: 0;
+    flex: 0 0 auto;
+    font-size: clamp(1.9rem, 4.6vmin, 3.6rem);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: 0.04em;
+    color: inherit;
+  }
+
+  .display-chanukiah-wrap {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: min(100%, 100%);
+    max-height: 100%;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .display-chanukiah {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    overflow: visible;
+  }
+
+  .display-chanukiah--compact {
+    max-height: 11rem;
+  }
+
+  .display-chanukah-board--compact {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    gap: 0.75rem;
+    overflow: visible;
+  }
+
+  .display-chanukah-board--compact .display-chanukah-split {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 0.55rem;
+  }
+
+  .display-chanukah-board--compact .display-chanukah-mizmor {
+    order: 2;
+    border-inline-end: none;
+    border-block-start: 1px solid rgb(148 120 50 / 0.28);
+    padding: 0.55rem 0.25rem 0.15rem;
+  }
+
+  .display-chanukah-board--compact .display-chanukah-hero {
+    order: 1;
+    gap: 0.45rem;
+  }
+
+  .display-chanukah-board--compact .display-chanukah-mizmor-line {
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+
+  .display-chanukah-board--compact .display-chanukah-mizmor-line--title {
+    font-size: 0.9rem;
+  }
+
+  .display-chanukah-board--compact .display-chanukiah-wrap {
+    width: min(100%, 17rem);
+    max-height: 11rem;
+  }
+
+  .display-chanukah-board--compact .display-chanukah-title {
+    font-size: clamp(1.45rem, 6vw, 2rem);
+  }
+
+  .display-chanukah-board--compact .display-chanukah-greeting {
+    font-size: clamp(1.25rem, 5.2vw, 1.7rem);
+  }
+
   .display-header-clock-placeholder {
     width: 9.5rem;
     height: 2.95rem;
@@ -3677,6 +3867,15 @@ optgroup {
     color: #fffbeb;
     font-weight: 800;
     text-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+  }
+  .display--classic .display-chanukah-title,
+  .display--classic .display-chanukah-greeting,
+  .display--classic .display-chanukah-mizmor-line {
+    color: #fffbeb;
+    text-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+  }
+  .display--classic .display-chanukah-mizmor {
+    border-inline-end-color: rgb(251 191 36 / 0.35);
   }
   .display--classic .display-clock-screen .display-clock-text {
     color: #ffffff;

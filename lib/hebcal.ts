@@ -3,7 +3,7 @@ import type { HebcalLeyningItem } from "@/lib/haftarah";
 import { toHebrewDailyLearningDetail } from "@/lib/hebcal-learning-detail-hebrew";
 import { publicFastKind, resolveLiturgicalTiles, resolvePublicFastName } from "@/lib/liturgical-additions";
 import { FAST_CATALOG_KEY } from "@/lib/parasha-prayer-catalog";
-import { applyOccasionDisplayLabel, chanukahDisplayLabel, erevOccasionTitle, isChagOnDate, isErevShabbatonDate, occasionGreeting, weekdayParashaDisplayLabel, weeklyOccasionIso } from "@/lib/sacred-occasion";
+import { applyOccasionDisplayLabel, erevOccasionTitle, isChagOnDate, isErevShabbatonDate, occasionGreeting, resolveChanukahInfo, weekdayParashaDisplayLabel, weeklyOccasionIso } from "@/lib/sacred-occasion";
 import { birkatHashanimLabel, type HaftarahMinhag } from "@/lib/haftarah-minhag";
 import { DEFAULT_SCHEDULE_ZMANIM_KEYS, resolveScheduleZmanimKeys, zmanLabelForKey } from "@/lib/zmanim-catalog";
 import type { SynagogueZmanimLocation } from "@/lib/display-config";
@@ -47,8 +47,12 @@ export type DisplaySnapshot = {
   parasha: string;
   /** ברכה לאריח במסך הראשי המצומצם: שבת שלום / חג שמח / שנה טובה וכו' */
   occasionGreeting: string | null;
-  /** חנוכה (או ערב חנוכה) — שורה משנית ליד הפרשה, בלי להפוך ליום טוב */
+  /** חנוכה (או ערב חנוכה) — שורה ליד הפרשה + סינון מסך חנוכה */
   chanukahText: string | null;
+  /** כותרת למסך חנוכה («נר שלישי» / «ערב חנוכה») */
+  chanukahScreenTitle: string | null;
+  /** כמה נרות להדלקת היום/הלילה בחנוכייה (1–8) */
+  chanukahLitCandles: number | null;
   /** היום הוא יום טוב */
   occasionIsChag: boolean;
   candleLighting: string | null;
@@ -790,12 +794,16 @@ export async function getDisplaySnapshot(
     }
   }
 
+  const chanukah = resolveChanukahInfo(halachicIso);
+
   return {
     hebrewDate: stripHebrewNiqqud(converter.hebrew),
     gregorianDate: gregorianDateLabelForIso(halachicIso),
     parasha,
     occasionGreeting: occasionGreeting(halachicIso),
-    chanukahText: chanukahDisplayLabel(halachicIso),
+    chanukahText: chanukah?.label ?? null,
+    chanukahScreenTitle: chanukah?.screenTitle ?? null,
+    chanukahLitCandles: chanukah?.litCandles ?? null,
     occasionIsChag: todayIsChag,
     candleLighting,
     havdalah,

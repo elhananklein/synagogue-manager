@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Sparkles, BookOpen, Clock, Sun, Sunrise, CalendarDays, ScrollText, Megaphone, Flame, MoonStar, ChevronLeft, ChevronRight, ChevronDown, GraduationCap } from "lucide-react";
 import { NetzBoard, useNetzWindowOpen } from "@/components/display/netz-board";
 import { LessonsScreenBoard } from "@/components/display/lessons-screen-board";
+import { ChanukahScreenBoard } from "@/components/display/chanukah-screen-board";
 import type { NetzPhase } from "@/lib/netz-board";
 import { AnalogClock } from "@/components/display/analog-clock";
 import { LiveClock } from "@/components/display/live-clock";
@@ -51,7 +52,8 @@ type ScreenKey =
   | "bulletin"
   | "fullSchedule"
   | "netz"
-  | "lessons";
+  | "lessons"
+  | "chanukah";
 
 type RotatorScreen = {
   screenKey: ScreenKey;
@@ -67,6 +69,8 @@ type Snapshot = {
   parasha: string;
   occasionGreeting?: string | null;
   chanukahText?: string | null;
+  chanukahScreenTitle?: string | null;
+  chanukahLitCandles?: number | null;
   occasionIsChag?: boolean;
   candleLighting: string | null;
   havdalah: string | null;
@@ -129,6 +133,7 @@ const SCREEN_META: Record<ScreenKey, { title: string; Icon: typeof Sparkles }> =
   mainInfo: { title: "מידע מרכזי", Icon: Sparkles },
   clock: { title: "שעון", Icon: Clock },
   omer: { title: "ספירת העומר", Icon: Flame },
+  chanukah: { title: "חנוכה", Icon: Flame },
   fast: { title: "צום", Icon: CalendarDays },
   halacha: { title: "הלכה יומית", Icon: ScrollText },
   dailyLearning: { title: "לימוד יומי", Icon: BookOpen },
@@ -449,6 +454,7 @@ export function MobileDisplayRotator({
         if (s.screenKey === "halacha") return false;
         if (s.screenKey === "shabbat" && !shabbat) return false;
         if (s.screenKey === "omer" && !snapshot.omerText) return false;
+        if (s.screenKey === "chanukah" && !snapshot.chanukahText) return false;
         if (s.screenKey === "fast" && !snapshot.fastName) return false;
         if (s.screenKey === "bulletin" && bulletinItems.length === 0) return false;
         if (s.screenKey === "netz" && !netzVisible) return false;
@@ -460,6 +466,7 @@ export function MobileDisplayRotator({
     previewNetz,
     screens,
     snapshot.omerText,
+    snapshot.chanukahText,
     snapshot.fastName,
     shabbat,
     bulletinItems.length,
@@ -542,6 +549,15 @@ export function MobileDisplayRotator({
         )}
         {screenKey === "clock" && <ClockScreen nextPrayer={nextPrayer} onOpenSiddur={setSiddurPrayer} />}
         {screenKey === "omer" && <OmerScreen snapshot={snapshot} />}
+        {screenKey === "chanukah" && (
+          <Card className="m-clock-panel m-center">
+            <ChanukahScreenBoard
+              title={snapshot.chanukahScreenTitle ?? snapshot.chanukahText}
+              litCandles={snapshot.chanukahLitCandles}
+              compact
+            />
+          </Card>
+        )}
         {screenKey === "fast" && (
           <FastDayScreen snapshot={snapshot} prayerSchedule={prayerSchedule} onOpenSiddur={setSiddurPrayer} />
         )}
@@ -940,14 +956,14 @@ function MainScreen({
 }) {
   const parasha = snapshot.parasha && snapshot.parasha !== "לא נמצא" ? snapshot.parasha : null;
   const kicker = occasionKicker(parasha, snapshot.occasionIsChag);
+  const heroTitle = [parasha, snapshot.chanukahText?.trim()].filter(Boolean).join(" · ");
   return (
     <div className="space-y-4">
-      {parasha ? (
+      {heroTitle ? (
         <div className="m-hero">
           {kicker ? <p className="m-hero-kicker">{kicker}</p> : null}
-          <p className="m-hero-title">{parasha}</p>
+          <p className="m-hero-title">{heroTitle}</p>
           {snapshot.occasionGreeting ? <p className="m-hero-date">{snapshot.occasionGreeting}</p> : null}
-          {snapshot.chanukahText ? <p className="m-hero-date">{snapshot.chanukahText}</p> : null}
           <p className="m-hero-date">{snapshot.gregorianDate}</p>
         </div>
       ) : null}
@@ -1027,15 +1043,15 @@ function MainInfoScreen({
 }) {
   const parasha = snapshot.parasha && snapshot.parasha !== "לא נמצא" ? snapshot.parasha : null;
   const kicker = occasionKicker(parasha, snapshot.occasionIsChag);
+  const heroTitle = [parasha, snapshot.chanukahText?.trim()].filter(Boolean).join(" · ");
   const nextSiddur = nextPrayer ? siddurPrayerFromLabel(nextPrayer.label) : null;
   return (
     <div className="space-y-3">
-      {parasha ? (
+      {heroTitle ? (
         <div className="m-hero">
           {kicker ? <p className="m-hero-kicker">{kicker}</p> : null}
-          <p className="m-hero-title">{parasha}</p>
+          <p className="m-hero-title">{heroTitle}</p>
           {snapshot.occasionGreeting ? <p className="m-hero-date">{snapshot.occasionGreeting}</p> : null}
-          {snapshot.chanukahText ? <p className="m-hero-date">{snapshot.chanukahText}</p> : null}
           <p className="m-hero-date">{snapshot.hebrewDate}</p>
         </div>
       ) : (
