@@ -173,7 +173,7 @@ export function ChanukahScreenBoard({ title, litCandles, className, compact }: C
       <div className="display-chanukah-split">
         <aside className="display-chanukah-mizmor" aria-label="מזמור שיר חנוכת הבית לדוד">
           <div className="display-chanukah-mizmor-scroll">
-            {MIZMOR_CHANUKAT_HABAYIT.map((line, index) => (
+            {MIZMOR_CHANUKAT_HABAYIT.map((line) => (
               <p key={line} className="display-chanukah-mizmor-line">
                 {line}
               </p>
