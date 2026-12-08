@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -148,6 +149,23 @@ export default function SystemAdminPage() {
         </div>
         <LogoutButton />
       </div>
+
+      <Card className="mt-6 max-w-3xl border-amber-200 bg-amber-50/40">
+        <CardHeader>
+          <CardTitle>עדכונים לגבאים</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-3">
+          <p className="w-full text-sm text-muted-foreground">
+            בדיקת הטיוטה המוכנה, אישור ושליחת דחיפה לכל הגבאים שאישרו התראות.
+          </p>
+          <Button asChild>
+            <Link href="/admin/system/updates">בדיקה ושליחה לגבאים</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/admin/updates">צפייה במה שפורסם</Link>
+          </Button>
+        </CardContent>
+      </Card>
 
       <Card className="mt-6 max-w-3xl">
         <CardHeader>

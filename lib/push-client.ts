@@ -111,6 +111,77 @@ export async function unsubscribeFromPush() {
   await subscription.unsubscribe();
 }
 
+/** הרשמת גבאי/מנהל להתראות עדכוני מערכת (נפרד ממנויי מתפללים) */
+export async function subscribeToAdminPush() {
+  const block = pushEnableBlockReason();
+  if (block === "insecure") throw new Error("insecure");
+  if (block === "ios_browser") throw new Error("ios_browser");
+  if (block === "unsupported" || !pushSupported()) throw new Error("unsupported");
+
+  const registration = await ensureServiceWorker();
+  const publicKey = await fetchVapidPublicKey();
+  if (!publicKey) throw new Error("missing_vapid");
+
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") throw new Error("denied");
+
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey)
+    });
+  }
+
+  const json = subscription.toJSON();
+  const endpoint = json.endpoint;
+  const p256dh = json.keys?.p256dh;
+  const auth = json.keys?.auth;
+  if (!endpoint || !p256dh || !auth) throw new Error("invalid_subscription");
+
+  const res = await fetch("/api/admin/push/subscribe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint, keys: { p256dh, auth } })
+  });
+  const payload = (await res.json()) as { ok?: boolean; error?: string };
+  if (!payload.ok) throw new Error(payload.error || "save_failed");
+  return subscription;
+}
+
+export async function unsubscribeFromAdminPush() {
+  if (!pushSupported()) return;
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.getSubscription();
+  if (!subscription) return;
+  const endpoint = subscription.endpoint;
+  await fetch("/api/admin/push/subscribe", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint })
+  });
+}
+
+const ADMIN_BANNER_DISMISS_KEY = "admin-push-banner-dismissed";
+
+export function adminPushBannerDismissed() {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(ADMIN_BANNER_DISMISS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function dismissAdminPushBanner() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(ADMIN_BANNER_DISMISS_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
 export async function currentPushSubscription() {
   if (!pushSupported() || !pushSecureContext()) return null;
   try {
@@ -159,6 +230,7 @@ export function pushErrorMessage(code: string) {
     denied: "ההרשאה להתראות נחסמה. אפשר לאפשר בהגדרות הדפדפן/הטלפון.",
     missing_vapid: "חסרים מפתחות התראות בשרת (VAPID). צריך להגדיר אותם ב־Vercel.",
     missing_push_tables: "חסרות טבלאות במסד. הריצו supabase/push-notifications-migration.sql",
+    missing_admin_push_tables: "חסרות טבלאות עדכוני מערכת. הריצו supabase/system-announcements-migration.sql",
     push_not_enabled: "התראות לא פעילות לבית הכנסת הזה.",
     invalid_subscription: "הדפדפן לא החזיר מנוי תקין. נסו לרענן ולהתקין מחדש.",
     save_failed: "שמירת המנוי נכשלה. נסו שוב."

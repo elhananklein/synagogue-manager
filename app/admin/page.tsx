@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DailyHalachaForm } from "@/app/admin/daily-halacha-form";
+import { AdminPushOptIn } from "@/components/admin/admin-push-opt-in";
 import { Button } from "@/components/ui/button";
 import { LogoutButton } from "@/components/admin/logout-button";
 import { getAdminContext } from "@/lib/auth";
@@ -49,22 +50,30 @@ export default async function AdminPage() {
           </div>
           <LogoutButton />
         </div>
-        <ul className="mt-6 grid max-w-2xl gap-2">
-          {synagogues.map((s) => (
-            <li key={s.id}>
-              <Link
-                href={`/admin/gabbai/${s.id}`}
-                className="block rounded-md border border-border p-3 hover:bg-muted"
-              >
-                <span className="font-semibold">{s.name}</span>{" "}
-                <span className="text-muted-foreground">({s.id})</span>
-              </Link>
-            </li>
-          ))}
-          {!synagogues.length ? (
-            <li className="text-sm text-muted-foreground">עדיין לא שויכת לבית כנסת. פנה למנהל המערכת.</li>
-          ) : null}
-        </ul>
+        <div className="mt-6 max-w-2xl">
+          <AdminPushOptIn />
+          <p className="mb-3 text-sm">
+            <Link href="/admin/updates" className="text-primary underline">
+              מה חדש במערכת
+            </Link>
+          </p>
+          <ul className="grid gap-2">
+            {synagogues.map((s) => (
+              <li key={s.id}>
+                <Link
+                  href={`/admin/gabbai/${s.id}`}
+                  className="block rounded-md border border-border p-3 hover:bg-muted"
+                >
+                  <span className="font-semibold">{s.name}</span>{" "}
+                  <span className="text-muted-foreground">({s.id})</span>
+                </Link>
+              </li>
+            ))}
+            {!synagogues.length ? (
+              <li className="text-sm text-muted-foreground">עדיין לא שויכת לבית כנסת. פנה למנהל המערכת.</li>
+            ) : null}
+          </ul>
+        </div>
       </main>
     );
   }
@@ -83,6 +92,12 @@ export default async function AdminPage() {
       <div className="mt-4 flex flex-wrap gap-3">
         <Button asChild variant="outline">
           <Link href="/admin/system">בתי כנסת וגבאים</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/admin/system/updates">עדכוני מערכת לגבאים</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/admin/updates">מה חדש</Link>
         </Button>
         <Button asChild variant="outline">
           <Link href="/admin/gabbai">כניסה לניהול בית כנסת</Link>

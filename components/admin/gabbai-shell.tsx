@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, BookOpen, CalendarDays, Home, Megaphone, Settings, Sun } from "lucide-react";
+import { AdminPushOptIn } from "@/components/admin/admin-push-opt-in";
 import { LogoutButton } from "@/components/admin/logout-button";
 
 const NAV = [
@@ -93,10 +94,17 @@ export function GabbaiShell({
             חזרה למסך הראשי
           </Link>
         )}
+        {isHome ? <AdminPushOptIn /> : null}
         {children}
-        {isHome && adminHubHref ? (
+        {isHome ? (
           <p className="gabbai-admin-hub">
-            <Link href={adminHubHref}>{adminHubLabel}</Link>
+            <Link href="/admin/updates">מה חדש במערכת</Link>
+            {adminHubHref ? (
+              <>
+                {" · "}
+                <Link href={adminHubHref}>{adminHubLabel}</Link>
+              </>
+            ) : null}
           </p>
         ) : null}
       </div>
