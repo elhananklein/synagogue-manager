@@ -60,6 +60,7 @@ export function SynagogueLocationForm({
   const [query, setQuery] = useState(value.locality);
   const [results, setResults] = useState<NominatimResult[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [loadingElevation, setLoadingElevation] = useState(false);
   const lastElevationKey = useRef<string | null>(null);
 
@@ -94,16 +95,21 @@ export function SynagogueLocationForm({
     if (!q) return;
     setSearching(true);
     setResults([]);
+    setSearchError(null);
     try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=il&accept-language=he&limit=6&q=${encodeURIComponent(q)}`,
-        { headers: { Accept: "application/json" } }
-      );
-      if (res.ok) {
-        setResults((await res.json()) as NominatimResult[]);
+      const res = await fetch(`/api/admin/geocode?q=${encodeURIComponent(q)}`);
+      const data = (await res.json()) as { ok?: boolean; results?: NominatimResult[]; error?: string };
+      if (!res.ok || !data.ok) {
+        setSearchError("החיפוש נכשל. אפשר לבחור ידנית על המפה.");
+        return;
+      }
+      const list = Array.isArray(data.results) ? data.results : [];
+      setResults(list);
+      if (!list.length) {
+        setSearchError("לא נמצאו תוצאות. נסו שם אחר או בחרו על המפה.");
       }
     } catch {
-      /* התעלמות — המשתמש יכול לבחור ידנית על המפה */
+      setSearchError("החיפוש נכשל. אפשר לבחור ידנית על המפה.");
     } finally {
       setSearching(false);
     }
@@ -114,6 +120,7 @@ export function SynagogueLocationForm({
     const lon = Number(r.lon);
     const shortName = r.display_name.split(",")[0]?.trim() || r.display_name;
     setResults([]);
+    setSearchError(null);
     setQuery(shortName);
     onChange({ ...value, locality: shortName, latitude: lat, longitude: lon });
   }
@@ -144,6 +151,7 @@ export function SynagogueLocationForm({
             {searching ? "מחפש…" : "חפש"}
           </Button>
         </div>
+        {searchError ? <p className="text-sm text-amber-700">{searchError}</p> : null}
         {results.length ? (
           <ul className="rounded-md border border-border bg-background">
             {results.map((r, i) => (
