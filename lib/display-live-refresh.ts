@@ -39,6 +39,7 @@ export function pickDisplayLiveFields(view: DisplayView) {
     todayLessons: view.todayLessons ?? [],
     tomorrowLessons: view.tomorrowLessons ?? [],
     lessonsScreen: view.lessonsScreen ?? [],
+    memorialsToday: view.memorialsToday ?? [],
     haftarahMinhag: view.haftarahMinhag
   };
 }

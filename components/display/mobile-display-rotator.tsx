@@ -53,7 +53,8 @@ type ScreenKey =
   | "fullSchedule"
   | "netz"
   | "lessons"
-  | "chanukah";
+  | "chanukah"
+  | "memorial";
 
 type RotatorScreen = {
   screenKey: ScreenKey;
@@ -142,7 +143,8 @@ const SCREEN_META: Record<ScreenKey, { title: string; Icon: typeof Sparkles }> =
   shabbat: { title: "שבת וחג", Icon: Sun },
   bulletin: { title: "לוח מודעות", Icon: Megaphone },
   netz: { title: "לוח הנץ", Icon: Sunrise },
-  lessons: { title: "שיעורים", Icon: GraduationCap }
+  lessons: { title: "שיעורים", Icon: GraduationCap },
+  memorial: { title: "הנצחות", Icon: Flame }
 };
 
 function nowJerusalemMinutes() {
@@ -459,6 +461,7 @@ export function MobileDisplayRotator({
         if (s.screenKey === "bulletin" && bulletinItems.length === 0) return false;
         if (s.screenKey === "netz" && !netzVisible) return false;
         if (s.screenKey === "lessons" && lessonsScreen.length === 0) return false;
+        if (s.screenKey === "memorial") return false;
         return true;
       })
     );

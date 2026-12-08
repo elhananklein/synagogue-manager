@@ -44,7 +44,8 @@ const SCREEN_OPTIONS: Array<{ key: ScreenKey; label: string }> = [
   { key: "prayerTimes", label: "זמני תפילות" },
   { key: "fullSchedule", label: "לוח זמנים מלא" },
   { key: "shabbat", label: "שבת וחגים" },
-  { key: "bulletin", label: "לוח מודעות" }
+  { key: "bulletin", label: "לוח מודעות" },
+  { key: "memorial", label: "הנצחות (אוטומטי על הקיר)" }
 ];
 
 function renumberScreens(screens: ScreenSetting[]): ScreenSetting[] {
@@ -404,6 +405,8 @@ export default function GabbaiLookPage({
                     type="button"
                     variant="outline"
                     size="sm"
+                    disabled={screen.screenKey === "memorial"}
+                    title={screen.screenKey === "memorial" ? "מסך הנצחות תמיד בסבב; מוצג רק כשיש הנצחות פעילות" : undefined}
                     onClick={() =>
                       update((m) => ({
                         ...m,
@@ -415,10 +418,16 @@ export default function GabbaiLookPage({
                   </Button>
                 </div>
               </div>
+              {screen.screenKey === "memorial" ? (
+                <p className="text-xs text-muted-foreground">
+                  מסך הנצחות תמיד מופעל — מופיע על הקיר רק כשיש הנצחות מאושרות להיום.
+                </p>
+              ) : null}
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1.4fr)_auto_5.5rem]">
                 <select
                   className="h-11 w-full rounded-md border border-border bg-background px-3"
                   value={screen.screenKey}
+                  disabled={screen.screenKey === "memorial"}
                   onChange={(e) => {
                     const nextKey = e.target.value as ScreenKey | "";
                     update((m) => ({
@@ -440,7 +449,8 @@ export default function GabbaiLookPage({
                 <label className="inline-flex min-h-11 items-center gap-2 text-sm">
                   <input
                     type="checkbox"
-                    checked={screen.enabled}
+                    checked={screen.screenKey === "memorial" ? true : screen.enabled}
+                    disabled={screen.screenKey === "memorial"}
                     onChange={(e) =>
                       update((m) => ({
                         ...m,

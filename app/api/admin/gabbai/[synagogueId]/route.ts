@@ -64,7 +64,8 @@ type ScreenInput = {
     | "fullSchedule"
     | "netz"
     | "lessons"
-    | "chanukah";
+    | "chanukah"
+    | "memorial";
   sortOrder: number;
   durationSeconds: number;
   enabled: boolean;
@@ -588,7 +589,19 @@ export async function POST(request: Request, context: { params: Promise<{ synago
     }
     const { error: deleteScreenError } = await supabase.from("minyan_display_screens").delete().eq("minyan_id", minyanId);
     if (deleteScreenError) return NextResponse.json({ ok: false, error: deleteScreenError.message }, { status: 500 });
-    const screens = payload.screens ?? [];
+    const screens = [...(payload.screens ?? [])];
+    if (!screens.some((s) => s.screenKey === "memorial")) {
+      screens.push({
+        screenKey: "memorial",
+        sortOrder: screens.length + 1,
+        durationSeconds: 20,
+        enabled: true
+      });
+    } else {
+      for (const s of screens) {
+        if (s.screenKey === "memorial") s.enabled = true;
+      }
+    }
     if (screens.length) {
       const { error: insertScreenError } = await supabase.from("minyan_display_screens").insert(
         screens.map((s) => ({
@@ -596,7 +609,7 @@ export async function POST(request: Request, context: { params: Promise<{ synago
           screen_key: s.screenKey,
           sort_order: s.sortOrder,
           duration_seconds: s.durationSeconds,
-          enabled: s.enabled
+          enabled: s.screenKey === "memorial" ? true : s.enabled
         }))
       );
       if (insertScreenError) return NextResponse.json({ ok: false, error: insertScreenError.message }, { status: 500 });
@@ -705,7 +718,8 @@ export async function POST(request: Request, context: { params: Promise<{ synago
     const { error: screensError } = await supabase.from("minyan_display_screens").insert([
       { minyan_id: data.id, screen_key: "main", sort_order: 1, duration_seconds: 20, enabled: true },
       { minyan_id: data.id, screen_key: "clock", sort_order: 2, duration_seconds: 15, enabled: true },
-      { minyan_id: data.id, screen_key: "halacha", sort_order: 3, duration_seconds: 18, enabled: true }
+      { minyan_id: data.id, screen_key: "halacha", sort_order: 3, duration_seconds: 18, enabled: true },
+      { minyan_id: data.id, screen_key: "memorial", sort_order: 4, duration_seconds: 20, enabled: true }
     ]);
     if (screensError) return NextResponse.json({ ok: false, error: screensError.message }, { status: 500 });
     return NextResponse.json({ ok: true });

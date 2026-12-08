@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, BookOpen, Monitor, ScrollText, Settings, Tv, Users } from "lucide-react";
+import { Bell, BookOpen, Flame, Monitor, ScrollText, Settings, Tv, Users } from "lucide-react";
 import { gabbaiWallPreviewHref } from "@/lib/handheld";
 import { isPushNotificationsEnabled } from "@/lib/push-feature";
 
@@ -44,6 +44,15 @@ export default async function GabbaiMorePage({
           <span>
             <h2>מראה המסך</h2>
             <p>סגנון, צבעים, פונט ומסכים מתחלפים</p>
+          </span>
+        </Link>
+        <Link href={`${base}/memorials`} className="gabbai-task-card">
+          <span className="gabbai-task-icon">
+            <Flame className="h-5 w-5" aria-hidden />
+          </span>
+          <span>
+            <h2>הנצחות</h2>
+            <p>לוח הנצחות על הקיר — אישור, מחיר וקישור הזמנה</p>
           </span>
         </Link>
         <a href={gabbaiWallPreviewHref(synagogueId)} className="gabbai-task-card">

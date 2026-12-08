@@ -73,6 +73,7 @@ export default async function DisplayPage({
         bulletinItems={view.bulletinItems}
         viewDate={view.viewDate}
         lessonsScreen={view.lessonsScreen}
+        memorialsToday={view.memorialsToday}
         disableFullscreen={previewWall}
         previewNetz={parseNetzPreviewPhase(singleParam(params.previewNetz))}
       />

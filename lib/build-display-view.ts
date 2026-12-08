@@ -28,6 +28,8 @@ import {
   type LessonDisplayItem,
   type LessonsScreenDay
 } from "@/lib/lessons";
+import { listActiveMemorialsForDate } from "@/lib/memorial-db";
+import type { MemorialRecord } from "@/lib/memorial-types";
 
 export type DisplayViewParams = {
   synagogueId?: string | string[];
@@ -135,6 +137,8 @@ export type DisplayView = {
   tomorrowLessons: LessonDisplayItem[];
   /** מסך «שיעורים» — ימים קרובים עם מסגרות וקוביות */
   lessonsScreen: LessonsScreenDay[];
+  /** הנצחות פעילות להיום (מסך קיר בלבד) */
+  memorialsToday: MemorialRecord[];
 };
 
 function agendaItemMinutes(itemTime: string | null | undefined): number | null {
@@ -241,6 +245,25 @@ function withFastDayScreen(screens: ScreenSetting[], isFastDay: boolean): Screen
   return next;
 }
 
+/** מסך הנצחות תמיד ברשימה ומופעל — ההצגה בפועל לפי תוכן היום */
+function withMemorialScreen(screens: ScreenSetting[]): ScreenSetting[] {
+  const existing = screens.find((screen) => screen.screenKey === "memorial");
+  if (existing) {
+    return screens.map((screen) =>
+      screen.screenKey === "memorial" ? { ...screen, enabled: true } : screen
+    );
+  }
+  return [
+    ...screens,
+    {
+      screenKey: "memorial",
+      sortOrder: screens.length + 1,
+      durationSeconds: 20,
+      enabled: true
+    }
+  ];
+}
+
 const ALLOWED_STYLES: DisplayStyle[] = [...DISPLAY_STYLES];
 
 /**
@@ -292,7 +315,8 @@ export async function buildDisplayView(params: DisplayViewParams): Promise<Displ
 
   const [
     [snapshot, tomorrowSnapshot, publicData, bulletinItems, shabbatAgendaItems, tonightSnapshot, lessonsWorkspace],
-    sundaySnaps
+    sundaySnaps,
+    memorialsResult
   ] = await Promise.all([
     Promise.all([
       seedSnap.liturgicalIso === todayIsoDate
@@ -307,8 +331,12 @@ export async function buildDisplayView(params: DisplayViewParams): Promise<Displ
         : Promise.resolve(null),
       synagogueId ? getLessonWorkspace(synagogueId) : Promise.resolve({ series: [], lessons: [] })
     ]),
-    extraSundayPromise
+    extraSundayPromise,
+    synagogueId
+      ? listActiveMemorialsForDate(synagogueId, todayIsoDate)
+      : Promise.resolve({ rows: [] as MemorialRecord[], error: null as string | null })
   ]);
+  const memorialsToday = memorialsResult.rows;
   const publishedLessonSeries = lessonsWorkspace.series.filter((s) => s.published);
   const publishedLessons = lessonsWorkspace.lessons.filter((l) => l.published);
   const lessonsForIso = (iso: string) =>
@@ -736,7 +764,7 @@ export async function buildDisplayView(params: DisplayViewParams): Promise<Displ
     minyanName: displayConfig.minyanName,
     footerText: displayConfig.footerText,
     scheduleTimesListMode: displayConfig.scheduleTimesListMode,
-    screens: withFastDayScreen(displayConfig.screens, Boolean(displaySnapshot.fastName)),
+    screens: withMemorialScreen(withFastDayScreen(displayConfig.screens, Boolean(displaySnapshot.fastName))),
     dailyLearning: filterDailyLearningByKeys(snapshot.dailyLearning, displayConfig.dailyLearningKeys),
     snapshot: displaySnapshot,
     shabbatMevarchimText,
@@ -761,6 +789,7 @@ export async function buildDisplayView(params: DisplayViewParams): Promise<Displ
     haftarahMinhag: displayConfig.haftarahMinhag,
     todayLessons,
     tomorrowLessons,
-    lessonsScreen
+    lessonsScreen,
+    memorialsToday
   };
 }

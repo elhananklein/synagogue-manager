@@ -20,9 +20,11 @@ import { FAST_END_LABEL, FAST_START_LABEL, WEEKDAY_ONLY_COMPACT_TILES } from "@/
 import { NetzBoard, useNetzWindowOpen } from "@/components/display/netz-board";
 import { LessonsScreenBoard } from "@/components/display/lessons-screen-board";
 import { ChanukahScreenBoard } from "@/components/display/chanukah-screen-board";
+import { MemorialBoard } from "@/components/display/memorial-board";
 import { useHideMainPrayerTimes } from "@/hooks/use-hide-main-prayer-times";
 import type { NetzPhase } from "@/lib/netz-board";
 import type { LessonsScreenDay } from "@/lib/lessons-types";
+import type { MemorialRecord } from "@/lib/memorial-types";
 
 type ScreenKey =
   | "main"
@@ -38,7 +40,8 @@ type ScreenKey =
   | "fullSchedule"
   | "netz"
   | "lessons"
-  | "chanukah";
+  | "chanukah"
+  | "memorial";
 
 type RotatorScreen = {
   screenKey: ScreenKey;
@@ -588,6 +591,7 @@ export function DisplayRotator({
   bulletinItems: bulletinItemsProp = [],
   viewDate: viewDateProp,
   lessonsScreen: lessonsScreenProp = [],
+  memorialsToday: memorialsTodayProp = [],
   disableFullscreen = false,
   previewNetz = null
 }: {
@@ -640,6 +644,7 @@ export function DisplayRotator({
   bulletinItems?: BulletinItem[];
   viewDate?: string;
   lessonsScreen?: LessonsScreenDay[];
+  memorialsToday?: MemorialRecord[];
   /** תצוגת קיר לגבאי — בלי מסך מלא אוטומטי */
   disableFullscreen?: boolean;
   /** בדיקה ישירה: לפני הנץ או אחריו, בלי לחכות לחלון הזמן */
@@ -664,7 +669,8 @@ export function DisplayRotator({
     shabbatMevarchimText: shabbatMevarchimTextProp,
     bulletinItems: bulletinItemsProp,
     viewDate: viewDateProp,
-    lessonsScreen: lessonsScreenProp
+    lessonsScreen: lessonsScreenProp,
+    memorialsToday: memorialsTodayProp
   }));
   const {
     synagogueId,
@@ -685,7 +691,8 @@ export function DisplayRotator({
     shabbatMevarchimText,
     bulletinItems,
     viewDate,
-    lessonsScreen
+    lessonsScreen,
+    memorialsToday
   } = live;
 
   const refreshLive = useDisplayLiveRefresh((view) => {
@@ -716,6 +723,7 @@ export function DisplayRotator({
       if (s.screenKey === "bulletin" && bulletinItems.length === 0) return false;
       if (s.screenKey === "netz" && !netzVisible) return false;
       if (s.screenKey === "lessons" && lessonsScreen.length === 0) return false;
+      if (s.screenKey === "memorial" && memorialsToday.length === 0) return false;
       return true;
     });
   }, [
@@ -728,7 +736,8 @@ export function DisplayRotator({
     bulletinItems.length,
     style,
     netzVisible,
-    lessonsScreen.length
+    lessonsScreen.length,
+    memorialsToday.length
   ]);
   const [index, setIndex] = useState(0);
   const [halachaSeifIndex, setHalachaSeifIndex] = useState(0);
@@ -1351,6 +1360,17 @@ export function DisplayRotator({
             )}
           >
             <p className="display-omer-line">{snapshot.omerText}</p>
+          </section>
+        ) : null}
+
+        {currentScreen === "memorial" ? (
+          <section
+            className={cn(
+              "display-clock-screen display-card display-memorial-screen",
+              isWoodSilverRevolution && "display-clock-screen--ws-revolution"
+            )}
+          >
+            <MemorialBoard items={memorialsToday} />
           </section>
         ) : null}
 
