@@ -32,7 +32,7 @@ export const EMPTY_LOCATION_VALUE: SynagogueLocationValue = {
   havdalahMinutes: 72
 };
 
-type NominatimResult = {
+type GeocodeResult = {
   display_name: string;
   lat: string;
   lon: string;
@@ -58,7 +58,7 @@ export function SynagogueLocationForm({
   onChange: (next: SynagogueLocationValue) => void;
 }) {
   const [query, setQuery] = useState(value.locality);
-  const [results, setResults] = useState<NominatimResult[]>([]);
+  const [results, setResults] = useState<GeocodeResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [loadingElevation, setLoadingElevation] = useState(false);
@@ -98,7 +98,7 @@ export function SynagogueLocationForm({
     setSearchError(null);
     try {
       const res = await fetch(`/api/admin/geocode?q=${encodeURIComponent(q)}`);
-      const data = (await res.json()) as { ok?: boolean; results?: NominatimResult[]; error?: string };
+      const data = (await res.json()) as { ok?: boolean; results?: GeocodeResult[]; error?: string };
       if (!res.ok || !data.ok) {
         setSearchError("החיפוש נכשל. אפשר לבחור ידנית על המפה.");
         return;
@@ -115,10 +115,13 @@ export function SynagogueLocationForm({
     }
   }
 
-  function chooseResult(r: NominatimResult) {
+  function chooseResult(r: GeocodeResult) {
     const lat = Number(r.lat);
     const lon = Number(r.lon);
-    const shortName = r.display_name.split(",")[0]?.trim() || r.display_name;
+    // GovMap מחזיר עברית בלי פסיקים; Nominatim — עם פסיקים (לוקחים את החלק הראשון)
+    const shortName = r.display_name.includes(",")
+      ? r.display_name.split(",")[0]?.trim() || r.display_name
+      : r.display_name.trim();
     setResults([]);
     setSearchError(null);
     setQuery(shortName);
@@ -136,7 +139,7 @@ export function SynagogueLocationForm({
         <div className="flex gap-2">
           <input
             className="h-10 flex-1 rounded-md border border-border bg-background px-3"
-            placeholder="לדוגמה: מודיעין עילית"
+            placeholder="לדוגמה: אשריאל בוזגלו 7 ירושלים"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
