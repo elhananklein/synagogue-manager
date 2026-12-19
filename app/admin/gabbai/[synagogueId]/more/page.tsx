@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, BookOpen, Flame, Monitor, ScrollText, Settings, Tv, Users } from "lucide-react";
+import { Bell, BookOpen, Flame, Mic2, Monitor, ScrollText, Settings, Tv, Users } from "lucide-react";
 import { gabbaiWallPreviewHref } from "@/lib/handheld";
 import { isPushNotificationsEnabled } from "@/lib/push-feature";
 
@@ -80,6 +80,15 @@ export default async function GabbaiMorePage({
           <span>
             <h2>עליות</h2>
             <p>מי עלה לתורה בשבת ובחג</p>
+          </span>
+        </Link>
+        <Link href={`${base}/duties`} className="gabbai-task-card">
+          <span className="gabbai-task-icon">
+            <Mic2 className="h-5 w-5" aria-hidden />
+          </span>
+          <span>
+            <h2>תורנויות שבת</h2>
+            <p>חזנים, בעל קורא, אנעים — שיבוץ ומסך קיר</p>
           </span>
         </Link>
         <Link href={`${base}/guide`} className="gabbai-task-card">

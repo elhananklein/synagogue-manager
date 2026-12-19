@@ -27,7 +27,9 @@ export type ScreenKey =
   | "netz"
   | "lessons"
   | "chanukah"
-  | "memorial";
+  | "memorial"
+  | "serviceDuties"
+  | "allMinyanPrayers";
 
 export type PrayerSetting = {
   category: PrayerCategory;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { mapBulletinFromApi, type BulletinItemModel } from "@/components/admin/bulletin-board-editor";
 import { mapShabbatAgendaFromApi, type ShabbatAgendaItemModel } from "@/components/admin/shabbat-agenda-editor";
 import { DEFAULT_DISPLAY_FONT, resolveDisplayFont, type DisplayFont } from "@/lib/display-font";
@@ -29,6 +29,10 @@ export type HalachaSettingsModel = {
 export type GabbaiMinyan = {
   id?: string;
   name: string;
+  /** מניין פנימי בלי שם גלוי — בית הכנסת מתנהג כמניין יחיד */
+  isUnnamed: boolean;
+  /** מניין מבואה/מרכז — סבב עם מסך תפילות מרוכז */
+  isHub: boolean;
   /** קישור לתרומה של המניין. ריק = הקישור הכללי של בית הכנסת */
   donationUrl: string;
   displayStyle: DisplayStyle;
@@ -111,6 +115,8 @@ export function prayersForSave(prayers: PrayerSetting[]) {
 export function createDefaultMinyan(): GabbaiMinyan {
   return {
     name: "",
+    isUnnamed: true,
+    isHub: false,
     donationUrl: "",
     displayStyle: "classic",
     displayPalette: DEFAULT_DISPLAY_PALETTE,
@@ -202,10 +208,14 @@ export async function saveGabbaiSection(synagogueId: string, body: Record<string
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body)
   });
-  return (await response.json()) as { ok: boolean; error?: string };
+  return (await response.json()) as { ok: boolean; error?: string; revealed?: boolean; minyanId?: string };
 }
 
-export function useGabbaiWorkspace(synagogueId: string) {
+export type GabbaiWorkspace = ReturnType<typeof useGabbaiWorkspaceState>;
+
+export const GabbaiWorkspaceContext = createContext<GabbaiWorkspace | null>(null);
+
+export function useGabbaiWorkspaceState(synagogueId: string) {
   const [synagogueName, setSynagogueName] = useState("");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [logoUpdatedAt, setLogoUpdatedAt] = useState<string | null>(null);
@@ -283,6 +293,8 @@ export function useGabbaiWorkspace(synagogueId: string) {
             displayPalette: resolveDisplayPalette(displayStyle, m.displayPalette),
             displayFont: resolveDisplayFont(m.displayFont),
             haftarahMinhag: resolveHaftarahMinhag(m.haftarahMinhag),
+            isUnnamed: Boolean(m.isUnnamed) || !String(m.name ?? "").trim(),
+            isHub: Boolean(m.isHub),
             donationUrl: typeof m.donationUrl === "string" ? m.donationUrl : "",
             footerText: typeof m.footerText === "string" ? m.footerText : "",
             scheduleTimesListMode: m.scheduleTimesListMode === "prayers_only" ? "prayers_only" : "all",
@@ -319,6 +331,7 @@ export function useGabbaiWorkspace(synagogueId: string) {
   }, [load]);
 
   return {
+    synagogueId,
     synagogueName,
     setSynagogueName,
     logoUrl,
@@ -347,4 +360,14 @@ export function useGabbaiWorkspace(synagogueId: string) {
     error,
     reload: load
   };
+}
+
+/** משתמש במטמון של ה־Provider אם קיים — אחרת טוען מקומית. */
+export function useGabbaiWorkspace(synagogueId: string) {
+  const cached = useContext(GabbaiWorkspaceContext);
+  const useCached = Boolean(cached && cached.synagogueId === synagogueId);
+  // תמיד קוראים ל־hook (כללי React); כשיש מטמון — לא מפעילים טעינה מקומית.
+  const local = useGabbaiWorkspaceState(useCached ? "" : synagogueId);
+  if (useCached && cached) return cached;
+  return local;
 }

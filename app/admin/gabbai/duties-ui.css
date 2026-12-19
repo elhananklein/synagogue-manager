@@ -1,0 +1,145 @@
+/* תורנויות — משלים את aliyah-ui.css (משתמש באותם משתני congregant-theme). */
+
+.duty-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: 1rem;
+}
+
+.duty-subnav a {
+  padding: 0.4rem 0.8rem;
+}
+
+.duty-role-card {
+  margin: 0 0 0.75rem;
+  padding: 0.85rem 0.9rem 0.95rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--c-border);
+  background: var(--c-panel);
+}
+
+.duty-role-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.duty-role-card select,
+.duty-role-card input[type="text"],
+.duty-field select,
+.duty-field input[type="text"],
+.duty-field textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--c-border);
+  background: var(--c-input, #fff);
+  color: var(--c-ink);
+  font-size: 1rem;
+}
+
+.duty-field textarea {
+  min-height: 9rem;
+  line-height: 1.5;
+}
+
+.duty-field {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.75rem;
+}
+
+.duty-field > span {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--c-muted);
+}
+
+.duty-role-row {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.duty-role-flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin-top: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--c-muted);
+}
+
+.duty-role-flags label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.duty-source {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--c-muted);
+}
+
+.duty-toggle-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+}
+
+.duty-toggle-list label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--c-border);
+  background: var(--c-panel);
+  font-weight: 700;
+}
+
+.duty-radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.duty-radio-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 650;
+}
+
+.duty-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.duty-preview-table th,
+.duty-preview-table td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--c-border);
+  text-align: right;
+}
+
+.duty-preview-table .is-filled {
+  font-weight: 800;
+}
+
+.duty-preview-table .is-skipped {
+  color: var(--c-muted);
+}
+
+.duty-token-list {
+  margin: 0 0 0.75rem;
+  padding: 0 1.1rem 0 0;
+  font-size: 0.85rem;
+  color: var(--c-muted);
+}

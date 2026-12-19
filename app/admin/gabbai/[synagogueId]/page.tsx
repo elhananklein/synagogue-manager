@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, CalendarDays, GraduationCap, Megaphone, Monitor, ScrollText, Sun, Users } from "lucide-react";
+import { BookOpen, CalendarDays, GraduationCap, Megaphone, Mic2, Monitor, ScrollText, Sun, Users } from "lucide-react";
 
 export default async function GabbaiHomePage({
   params
@@ -51,6 +51,12 @@ export default async function GabbaiHomePage({
       title: "עליות",
       desc: "לסמן מי עלה לתורה בשבת ובחג",
       Icon: ScrollText
+    },
+    {
+      href: `${base}/duties`,
+      title: "תורנויות שבת",
+      desc: "חזנים, בעל קורא ואנעים זמירות — שיבוץ והודעות",
+      Icon: Mic2
     },
     {
       href: `${base}/guide`,

@@ -30,6 +30,16 @@ import {
 } from "@/lib/lessons";
 import { listActiveMemorialsForDate } from "@/lib/memorial-db";
 import type { MemorialRecord } from "@/lib/memorial-types";
+import { getServiceDutyPlan, getServiceDutySettings } from "@/lib/service-duty-db";
+import { formatDutyPersonName } from "@/lib/service-duty-queue";
+import {
+  SERVICE_DUTY_ROLES,
+  wallSettingForRole,
+  type ServiceDutyDisplayItem
+} from "@/lib/service-duty-roles";
+import { listCongregants } from "@/lib/congregant-db";
+import { parashaOrChagLabel } from "@/lib/aliyah-slots";
+import { buildAllMinyanPrayersBoard, type AllMinyanPrayersBoardData } from "@/lib/all-minyan-prayers";
 
 export type DisplayViewParams = {
   synagogueId?: string | string[];
@@ -139,6 +149,13 @@ export type DisplayView = {
   lessonsScreen: LessonsScreenDay[];
   /** הנצחות פעילות להיום (מסך קיר בלבד) */
   memorialsToday: MemorialRecord[];
+  /** תורנויות שבת להצגה במסך ייעודי */
+  serviceDuties: {
+    title: string;
+    items: ServiceDutyDisplayItem[];
+  } | null;
+  /** תפילות מרוכזות מכל האולמות — למסך מבואה */
+  allMinyanPrayers: AllMinyanPrayersBoardData | null;
 };
 
 function agendaItemMinutes(itemTime: string | null | undefined): number | null {
@@ -451,6 +468,54 @@ export async function buildDisplayView(params: DisplayViewParams): Promise<Displ
   const daysUntilSaturday = (6 - todayJsDay + 7) % 7;
   const saturdayIso = addDaysIsoDate(todayIsoDate, daysUntilSaturday);
   const fridayIso = addDaysIsoDate(saturdayIso, -1);
+
+  const allMinyanPrayersScreenEnabled = displayConfig.screens.some(
+    (screen) => screen.screenKey === "allMinyanPrayers" && screen.enabled
+  );
+  let allMinyanPrayers: DisplayView["allMinyanPrayers"] = null;
+  if (allMinyanPrayersScreenEnabled && synagogueId) {
+    allMinyanPrayers = await buildAllMinyanPrayersBoard({
+      synagogueId,
+      hubMinyanId: displayConfig.isHub ? displayConfig.minyanId : null,
+      viewIso: todayIsoDate,
+      snapshot: displaySnapshot,
+      synagogueName: displayConfig.synagogueName
+    });
+  }
+
+  const serviceDutiesScreenEnabled = displayConfig.screens.some(
+    (screen) => screen.screenKey === "serviceDuties" && screen.enabled
+  );
+  let serviceDuties: DisplayView["serviceDuties"] = null;
+  if (serviceDutiesScreenEnabled && synagogueId && displayConfig.minyanId) {
+    const [settingsRes, planRes, congregantsRes] = await Promise.all([
+      getServiceDutySettings(displayConfig.minyanId),
+      getServiceDutyPlan(synagogueId, displayConfig.minyanId, saturdayIso),
+      listCongregants(synagogueId)
+    ]);
+    const settings = settingsRes.settings;
+    const plan = planRes.plan;
+    if (settings && plan) {
+      const byId = new Map((congregantsRes.rows ?? []).map((c) => [c.id, c]));
+      const items: ServiceDutyDisplayItem[] = [];
+      for (const role of SERVICE_DUTY_ROLES) {
+        if (!wallSettingForRole(settings, role.key)) continue;
+        const slot = plan.slots.find((s) => s.roleKey === role.key);
+        if (!slot) continue;
+        const congregant = slot.congregantId ? byId.get(slot.congregantId) : null;
+        const name = formatDutyPersonName(congregant, slot.guestName, settings.wallNameStyle);
+        if (!name) continue;
+        items.push({ roleKey: role.key, label: role.label, name });
+      }
+      if (items.length) {
+        const parasha = parashaOrChagLabel(saturdayIso);
+        serviceDuties = {
+          title: parasha ? `תורנויות · ${parasha}` : "תורנויות השבת",
+          items
+        };
+      }
+    }
+  }
   const cluster = resolveOccasionCluster(todayIsoDate);
   const todayIsWeekdayChag = isChagOnDate(todayIsoDate) && todayJsDay !== 5 && todayJsDay !== 6;
   const titleIso =
@@ -790,6 +855,8 @@ export async function buildDisplayView(params: DisplayViewParams): Promise<Displ
     todayLessons,
     tomorrowLessons,
     lessonsScreen,
-    memorialsToday
+    memorialsToday,
+    serviceDuties,
+    allMinyanPrayers
   };
 }

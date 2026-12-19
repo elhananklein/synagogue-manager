@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { gabbaiWallPreviewHref } from "@/lib/handheld";
 import { isPushNotificationsEnabled } from "@/lib/push-feature";
 
-const NAV = [
+const NAV_BASE = [
   { id: "start", label: "התחלה" },
   { id: "prayers", label: "תפילות" },
   { id: "bulletin", label: "מודעות" },
@@ -13,9 +13,11 @@ const NAV = [
   { id: "shabbat", label: "שבת וחג" },
   { id: "people", label: "מתפללים" },
   { id: "aliyot", label: "עליות" },
+  { id: "duties", label: "תורנויות" },
+  { id: "memorials", label: "הנצחות" },
   { id: "look", label: "מראה" },
   { id: "settings", label: "הגדרות" },
-  { id: "examples", label: "דוגמאות" }
+  { id: "system-updates", label: "מה חדש" }
 ] as const;
 
 const WALL_EXAMPLES = [
@@ -96,9 +98,18 @@ function LivePair({ synagogueId }: { synagogueId: string }) {
 export function GabbaiGuide({ synagogueId }: { synagogueId: string }) {
   const [active, setActive] = useState<string>("start");
   const base = `/admin/gabbai/${encodeURIComponent(synagogueId)}`;
+  const pushEnabled = isPushNotificationsEnabled(synagogueId);
+  const nav = useMemo(
+    () => [
+      ...NAV_BASE,
+      ...(pushEnabled ? [{ id: "push" as const, label: "התראות לקהל" }] : []),
+      { id: "examples" as const, label: "דוגמאות" }
+    ],
+    [pushEnabled]
+  );
 
   useEffect(() => {
-    const nodes = NAV.map((item) => document.getElementById(item.id)).filter((el): el is HTMLElement => Boolean(el));
+    const nodes = nav.map((item) => document.getElementById(item.id)).filter((el): el is HTMLElement => Boolean(el));
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -110,7 +121,7 @@ export function GabbaiGuide({ synagogueId }: { synagogueId: string }) {
     );
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
-  }, []);
+  }, [nav]);
 
   return (
     <div className="guide-page">
@@ -120,7 +131,7 @@ export function GabbaiGuide({ synagogueId }: { synagogueId: string }) {
       </p>
 
       <nav className="guide-toc" aria-label="נושאי ההסבר">
-        {NAV.map((item) => (
+        {nav.map((item) => (
           <a key={item.id} href={`#${item.id}`} aria-current={active === item.id ? "true" : undefined}>
             {item.label}
           </a>
@@ -149,11 +160,16 @@ export function GabbaiGuide({ synagogueId }: { synagogueId: string }) {
           <p>כל מסך נשמר לבד. שיניתם תפילות? שמירה במסך התפילות. שינוי במראה לא נשמר יחד עם תפילות.</p>
         </div>
         <Change
+          field="איפה מוצאים מה?"
+          meaning="בתפריט התחתון: תפילות, מודעות, שבת וחג. במסך הראשי גם שיעורים, מראה, מתפללים, עליות ותורנויות. ב«עוד»: הגדרות, מראה, הנצחות, צפייה במסך, וקישורים נוספים."
+        />
+        <Change
           field="לאיזה מניין?"
-          meaning="אם יש כמה מניינים — בוחרים למעלה לפני מראה, תפילות או שבתות וחגים. כל מניין נשמר בנפרד. על הקיר: ?minyan=1 לראשון, 2 לשני."
+          meaning="אם יש כמה מניינים (אולמות) — בוחרים למעלה לפני מראה, תפילות או שבתות וחגים. כל מניין נשמר בנפרד. על הקיר: ?minyan=1 לראשון, 2 לשני. מניין שמסומן «מסך מבואה» בהגדרות מציג גם לוח תפילות מכל האולמות."
         />
         <div className="guide-links">
           <Link href={base}>חזרה למסך הראשי</Link>
+          <Link href={`${base}/more`}>עוד פעולות</Link>
         </div>
       </section>
 
@@ -285,6 +301,10 @@ export function GabbaiGuide({ synagogueId }: { synagogueId: string }) {
           field="בן משפחה"
           meaning="מקשרים מתפלל רשום כבן, בת, בעל או אשה. אפשר גם לפתוח כרטיס חדש ולקשר מיד."
         />
+        <Change
+          field="מעוניין בתורנויות שבת"
+          meaning="בכרטיס: סימון חזן / בעל קורא / אנעים זמירות. מי שמסומן מופיע כמועמד בשיבוץ התורנויות. ברשימה אפשר גם סימון המוני לכל מי שמוצג כרגע."
+        />
         <Change field="ייבוא מאקסל" meaning="הרבה כרטיסים בבת אחת. בודקים אחרי הייבוא שכל שורה נקלטה." />
         <Change
           field="כרטיסים / טבלה"
@@ -302,7 +322,9 @@ export function GabbaiGuide({ synagogueId }: { synagogueId: string }) {
           field="אישור קבלת הודעות"
           meaning="בטופס ההרשמה המתפלל מסמן בעצמו אם הוא מאשר הודעות בוואטסאפ או SMS. בכרטיס המתפלל רואים אם אישר, מתי ודרך מי. גם אתם יכולים לסמן או לבטל (נרשם «דרך הגבאי»), או ללחוץ «שליחת קישור אישור בוואטסאפ» כדי שיאשר בעצמו. ברשימה, מי שאישר מסומן «הודעות». ייבוא מאקסל לא מסמן אישור."
         />
-        <p className="guide-note guide-note--mute">זה בשביל עליות, ובעתיד תזכורות. לא משפיע על הקיר.</p>
+        <p className="guide-note guide-note--mute">
+          כרטיס המתפלל לא מוצג על הקיר. הוא משמש לעליות, לתורנויות שבת ולהודעות וואטסאפ.
+        </p>
       </section>
 
       <section className="guide-section" id="aliyot">
@@ -348,6 +370,87 @@ export function GabbaiGuide({ synagogueId }: { synagogueId: string }) {
         </p>
       </section>
 
+      <section className="guide-section" id="duties">
+        <h2>תורנויות שבת</h2>
+        <p>
+          שיבוץ חזנים, בעל קורא ואנעים זמירות — לפי מניין ולפי שבת. אפשר למלא מראש, לרשום מי שימש בפועל, לשלוח
+          וואטסאפ, ולהציג על הקיר.
+        </p>
+        <Where
+          wall="מסך «תורנויות שבת» — רק אם דלוק במראה ויש שיבוץ לשבת הקרובה"
+          gabbai="ראשי / עוד ← תורנויות שבת"
+          none="לא באפליקציית המתפלל"
+        />
+        <div className="guide-links">
+          <Link href={`${base}/duties`}>שיבוץ</Link>
+          <Link href={`${base}/duties/actual`}>רישום בפועל</Link>
+          <Link href={`${base}/duties/bulk`}>מילוי תקופתי</Link>
+          <Link href={`${base}/duties/messages`}>הודעות</Link>
+          <Link href={`${base}/duties/settings`}>הגדרות תורנויות</Link>
+          <Link href={`${base}/duties/report`}>דוח להדפסה</Link>
+        </div>
+        <Change
+          field="התפקידים"
+          meaning="חזן קבלת שבת, חזן שחרית, חזן מוסף, בעל קורא, ואנעים זמירות. לכל תפקיד בוחרים מתפלל (או שם אורח)."
+        />
+        <Change
+          field="שיבוץ"
+          meaning="בוחרים מניין ושבת, משבצים לכל תפקיד, ושומרים. ברשימה מופיעים קודם מי שסומנו כמעוניינים בכרטיס המתפלל. «נעול למילוי תקופתי» שומר את השורה מפני מילוי אוטומטי."
+        />
+        <Change
+          field="רישום בפועל"
+          meaning="אחרי השבת — מי באמת שימש. נפתח מהתכנון, אפשר לתקן ולשמור. משמש להמלצות תור בהמשך."
+        />
+        <Change
+          field="מילוי תקופתי"
+          meaning="ממלא מראש חודש או שנה: אותו אדם לכל השבתות, או רוטציה אוטומטית בין המסומנים. לא דורס שורות נעולות. ברוטציה צריך קודם לסמן מועמדים במתפללים."
+        />
+        <Change
+          field="הודעות"
+          meaning="לשבת הקרובה: שליחה ידנית אחד־אחד בוואטסאפ. נפתח הוואטסאפ עם ההודעה מוכנה. נוסח ההודעה נערך ב«הגדרות» של התורנויות."
+        />
+        <Change
+          field="הגדרות תורנויות"
+          meaning="אילו תפקידים יופיעו על מסך הקיר, ותבנית הוואטסאפ (מילים בסוגריים מסולסלים מתמלאות לבד). את מסך הקיר עצמו מדליקים ב«מראה המסך»."
+        />
+        <Change
+          field="דוח"
+          meaning="דף להדפסה / PDF: שיבוצים לשבתות הקרובות, סיכום שבתות שעברו, וגם תורי עליות וחזנות. בוחרים כמה שבועות קדימה ואחורה."
+        />
+        <p className="guide-note">
+          סדר עבודה מומלץ: סימון מעוניינים במתפללים → שיבוץ (או מילוי תקופתי) → הודעות לפני השבת → אחרי השבת רישום
+          בפועל → במראה: מסך «תורנויות שבת».
+        </p>
+      </section>
+
+      <section className="guide-section" id="memorials">
+        <h2>הנצחות</h2>
+        <p>
+          לוח הנצחות על הקיר. הציבור מזמין בקישור ציבורי; אתם מאשרים, מסמנים תשלום, וקובעים מחיר ופתיחת ההזמנה.
+        </p>
+        <Where
+          wall="מסך «הנצחות» — אוטומטי כשיש הנצחות מאושרות להיום"
+          gabbai="עוד ← הנצחות"
+          phone="—"
+        />
+        <div className="guide-links">
+          <Link href={`${base}/memorials`}>פתיחת הנצחות</Link>
+        </div>
+        <Change
+          field="מחיר ודף הזמנה"
+          meaning="מחיר למשבצת ליום, והאם דף ההזמנה הציבורי פתוח. יש קישור להעתקה. קישור תרומה (מהגדרות בית הכנסת) מוצג למנציח אחרי אישור — אם אין, אפשר לאשר בכל זאת."
+        />
+        <Change
+          field="הזמנות"
+          meaning="רואים סטטוס, תאריכים, מספר משבצות ומחיר. «אשר» להזמנה ממתינה; «סמן שולם / פרסם על הקיר» אחרי תשלום. אפשר לבטל, לדחות, או לשלוח קישור סטטוס בוואטסאפ."
+        />
+        <Change
+          field="היום על הקיר"
+          meaning="תצוגה מקדימה של מה שמופיע היום. המסך בסבב הקיר תמיד קיים במראה; מוצג רק כשיש הנצחות פעילות להיום."
+        />
+        <p className="guide-note">הכינוי (ע״ה / ז״ל וכו׳) נשמר עם ההנצחה ומופיע על הלוח.</p>
+      </section>
+
       <section className="guide-section" id="look">
         <h2>מראה המסך</h2>
         <p>
@@ -388,7 +491,13 @@ export function GabbaiGuide({ synagogueId }: { synagogueId: string }) {
           field="צפייה במסך"
           meaning="במראה המסך או ב«עוד». פותח את תצוגת הקיר כמו בטלוויזיה — גם אם אתם בטלפון. לא פותח את אפליקציית המתפלל, ולא משנה אותה. בנוחות סובבו לרוחב. «חזרה לניהול» מחזיר לכאן."
         />
-        <p className="guide-note">מסך שבת מוצג רק בשישי ובשבת, גם אם הוא דלוק. כשהוא פעיל, עמודת הזמנים במסך הראשי מוסתרת (נשארים פרשה, תוספות ודף יומי); בשישי הזמנים נשארים עד חצות היום. מסך עומר — רק בימי העומר. מסך חנוכה — רק מערב חנוכה עד נר שמיני, עם מספר הנר וחנוכייה דולקת. מסך צום — רק בצום ציבורי (לא יום כיפור), עם שם הצום, תחילה, סוף, ומנחה מהלו״ז. מסך לוח הנץ — רק אם הוא דלוק, מחצי שעה לפני עלות השחר עד עשר דקות אחרי הנץ. לפני הנץ ספירה לאחור. אחרי הנץ כתוב «הנץ היה לפני» ושעון שסופר כמה זמן עבר. מסך שיעורים — רק אם יש שיעורים קרובים; מציג ימים ושעות, ומסגרות עם כמה שיעורים כקוביות (שיעורים במקביל באותה שורה).</p>
+        <p className="guide-note">
+          מתי מסך מופיע גם אם הוא דלוק: שבת — בשישי ובשבת (כשהוא פעיל, עמודת הזמנים במסך הראשי מוסתרת; בשישי עד חצות
+          היום הזמנים נשארים). עומר — בימי העומר. חנוכה — מערב חנוכה עד נר שמיני. צום — בצום ציבורי (לא יום כיפור).
+          לוח הנץ — מחצי שעה לפני עלות השחר עד עשר דקות אחרי הנץ. שיעורים — רק אם יש שיעורים קרובים. הנצחות — רק כשיש
+          הנצחות מאושרות להיום. תורנויות שבת — רק כשיש שיבוץ לשבת הקרובה. תפילות בכל האולמות — רק במניין מבואה, ורק
+          כשיש לפחות שני אולמות עם תפילות.
+        </p>
       </section>
 
       <section className="guide-section" id="system-updates">
@@ -406,7 +515,7 @@ export function GabbaiGuide({ synagogueId }: { synagogueId: string }) {
         </p>
       </section>
 
-      {isPushNotificationsEnabled(synagogueId) ? (
+      {pushEnabled ? (
         <section className="guide-section" id="push">
           <h2>התראות לקהל</h2>
           <p>
@@ -443,7 +552,11 @@ export function GabbaiGuide({ synagogueId }: { synagogueId: string }) {
         />
         <Change
           field="מניינים — שם / הוספה / מחיקה"
-          meaning="השם בכותרת הקיר ובבורר בטלפון. מחיקה מוחקת גם את זמני התפילה של אותו מניין. מניין חדש צריך אחר כך מראה ותפילות משלו."
+          meaning="תמיד יש לפחות מניין אחד. אם עדיין בלי שם — בית הכנסת מתנהג כמניין יחיד, והכפתור «מתן שם למניין» נותן שם בלי ליצור שורה כפולה. אחרי שיש שם, «הוספת מניין» יוצר אולם נוסף. מחיקה מוחקת גם את זמני התפילה של אותו מניין. מניין חדש צריך אחר כך מראה ותפילות משלו."
+        />
+        <Change
+          field="מסך מבואה"
+          meaning="כשיש יותר ממניין אחד — מסמנים מניין אחד כמבואה. בסבב שלו אפשר להפעיל במראה המסך את «תפילות בכל האולמות»: לוח מרוכז עם שם האולם, וקיבוץ כששני אולמות באותה שעה. שאר המסכים (שבת, הלכה, שיעורים…) ממשיכים כרגיל במבואה."
         />
         <Change
           field="נוסח התפילה"

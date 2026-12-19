@@ -26,6 +26,7 @@ import {
   normalizeDonationUrl,
   validateAliyahMessageTemplate
 } from "@/lib/aliyah-message";
+import { createOrRevealMinyan, ensureDefaultMinyan } from "@/lib/minyan-ensure";
 
 /** בודק שלמשתמש המחובר יש הרשאה לנהל את בית הכנסת. מחזיר NextResponse בדחייה. */
 async function requireSynagogueAccess(synagogueId: string): Promise<NextResponse | null> {
@@ -65,7 +66,9 @@ type ScreenInput = {
     | "netz"
     | "lessons"
     | "chanukah"
-    | "memorial";
+    | "memorial"
+    | "serviceDuties"
+    | "allMinyanPrayers";
   sortOrder: number;
   durationSeconds: number;
   enabled: boolean;
@@ -110,11 +113,33 @@ export async function GET(_: Request, context: { params: Promise<{ synagogueId: 
 
   let synagogueRes = await supabase
     .from("synagogues")
-    .select("id, name, logo_url, logo_updated_at")
+    .select("id, name, logo_url, logo_updated_at, donation_url, aliyah_message_template, lessons_show_price")
     .eq("id", synagogueId)
     .maybeSingle();
+  let messagingReady = !synagogueRes.error;
+  let lessonsShowPriceReady = !synagogueRes.error;
+  if (synagogueRes.error) {
+    synagogueRes = await supabase
+      .from("synagogues")
+      .select("id, name, logo_url, logo_updated_at, donation_url, aliyah_message_template")
+      .eq("id", synagogueId)
+      .maybeSingle();
+    messagingReady = !synagogueRes.error;
+    lessonsShowPriceReady = false;
+  }
+  if (synagogueRes.error) {
+    synagogueRes = await supabase
+      .from("synagogues")
+      .select("id, name, logo_url, logo_updated_at")
+      .eq("id", synagogueId)
+      .maybeSingle();
+    messagingReady = false;
+    lessonsShowPriceReady = false;
+  }
   if (synagogueRes.error) {
     synagogueRes = await supabase.from("synagogues").select("id, name").eq("id", synagogueId).maybeSingle();
+    messagingReady = false;
+    lessonsShowPriceReady = false;
   }
   if (synagogueRes.error || !synagogueRes.data) {
     return NextResponse.json({ ok: false, error: "synagogue_not_found" }, { status: 404 });
@@ -124,16 +149,100 @@ export async function GET(_: Request, context: { params: Promise<{ synagogueId: 
     name: string;
     logo_url?: string | null;
     logo_updated_at?: string | null;
+    donation_url?: string | null;
+    aliyah_message_template?: string | null;
+    lessons_show_price?: boolean | null;
   };
+  const messagingRow = messagingReady
+    ? {
+        donation_url: synagogueRow.donation_url ?? null,
+        aliyah_message_template: synagogueRow.aliyah_message_template ?? null
+      }
+    : null;
+  const lessonsShowPrice = lessonsShowPriceReady && synagogueRow.lessons_show_price === true;
 
-  const minyanRes = await supabase
-    .from("minyanim")
-    .select("id, name, display_style, display_palette, display_font, haftarah_minhag, is_active, schedule_times_list, schedule_zmanim_keys, daily_learning_keys, display_footer_text")
-    .eq("synagogue_id", synagogueId)
-    .order("created_at", { ascending: true });
-  const minyanIds = (minyanRes.data ?? []).map((m) => m.id);
+  await ensureDefaultMinyan(synagogueId);
 
-  const [prayerRes, screensRes] = await Promise.all([
+  const MINYAN_BASE_FIELDS =
+    "id, name, display_style, display_palette, display_font, haftarah_minhag, is_active, schedule_times_list, schedule_zmanim_keys, daily_learning_keys, display_footer_text, is_unnamed, is_hub";
+  const MINYAN_BASE_FIELDS_LEGACY =
+    "id, name, display_style, display_palette, display_font, haftarah_minhag, is_active, schedule_times_list, schedule_zmanim_keys, daily_learning_keys, display_footer_text";
+  const MINYAN_FAT_FIELDS = `${MINYAN_BASE_FIELDS}, donation_url, full_schedule_zmanim_keys, full_schedule_show_prayers, full_schedule_show_lessons, schedule_show_prayers, schedule_show_lessons`;
+  const MINYAN_FAT_FIELDS_LEGACY = `${MINYAN_BASE_FIELDS_LEGACY}, donation_url, full_schedule_zmanim_keys, full_schedule_show_prayers, full_schedule_show_lessons, schedule_show_prayers, schedule_show_lessons`;
+
+  let minyanRows: Array<Record<string, unknown>> = [];
+  let minyanResError: string | null = null;
+  let minyanFatOk = false;
+  {
+    const fat = await supabase
+      .from("minyanim")
+      .select(MINYAN_FAT_FIELDS)
+      .eq("synagogue_id", synagogueId)
+      .order("created_at", { ascending: true });
+    if (!fat.error) {
+      minyanFatOk = true;
+      minyanRows = (fat.data ?? []) as Array<Record<string, unknown>>;
+    } else if (fat.error && /is_unnamed|is_hub/i.test(fat.error.message)) {
+      const fatLegacy = await supabase
+        .from("minyanim")
+        .select(MINYAN_FAT_FIELDS_LEGACY)
+        .eq("synagogue_id", synagogueId)
+        .order("created_at", { ascending: true });
+      if (!fatLegacy.error) {
+        minyanFatOk = true;
+        minyanRows = (fatLegacy.data ?? []) as Array<Record<string, unknown>>;
+      } else {
+        const thin = await supabase
+          .from("minyanim")
+          .select(MINYAN_BASE_FIELDS_LEGACY)
+          .eq("synagogue_id", synagogueId)
+          .order("created_at", { ascending: true });
+        minyanResError = thin.error?.message ?? null;
+        minyanRows = (thin.data ?? []) as Array<Record<string, unknown>>;
+      }
+    } else {
+      const thin = await supabase
+        .from("minyanim")
+        .select(MINYAN_BASE_FIELDS)
+        .eq("synagogue_id", synagogueId)
+        .order("created_at", { ascending: true });
+      if (thin.error && /is_unnamed|is_hub/i.test(thin.error.message)) {
+        const thinLegacy = await supabase
+          .from("minyanim")
+          .select(MINYAN_BASE_FIELDS_LEGACY)
+          .eq("synagogue_id", synagogueId)
+          .order("created_at", { ascending: true });
+        minyanResError = thinLegacy.error?.message ?? null;
+        minyanRows = (thinLegacy.data ?? []) as Array<Record<string, unknown>>;
+      } else {
+        minyanResError = thin.error?.message ?? null;
+        minyanRows = (thin.data ?? []) as Array<Record<string, unknown>>;
+      }
+    }
+  }
+  let minyanDonationReady = minyanFatOk;
+  let fullScheduleReady = minyanFatOk;
+  let fullSchedulePrayersReady = minyanFatOk;
+  let fullScheduleLessonsReady = minyanFatOk;
+  let mainScheduleContentReady = minyanFatOk;
+  const minyanIds = minyanRows.map((m) => String(m.id));
+
+  const [
+    prayerRes,
+    screensRes,
+    // probe עמודות מניין חסרות רק אם ה־select המורחב נכשל
+    minyanDonationRes,
+    fullScheduleRes,
+    fullSchedulePrayersRes,
+    fullScheduleLessonsRes,
+    mainScheduleContentRes,
+    halachaSettingsRes,
+    lessonsWorkspace,
+    bulletinItems,
+    agendaByMinyan,
+    catalogByMinyan,
+    occasionBundle
+  ] = await Promise.all([
     minyanIds.length
       ? supabase
           .from("minyan_prayers")
@@ -147,118 +256,120 @@ export async function GET(_: Request, context: { params: Promise<{ synagogueId: 
           .from("minyan_display_screens")
           .select("id, minyan_id, screen_key, sort_order, duration_seconds, enabled")
           .in("minyan_id", minyanIds)
-      : Promise.resolve({ data: [], error: null })
+      : Promise.resolve({ data: [], error: null }),
+    !minyanDonationReady && minyanIds.length
+      ? supabase.from("minyanim").select("id, donation_url").in("id", minyanIds)
+      : Promise.resolve({ data: null, error: null }),
+    !fullScheduleReady && minyanIds.length
+      ? supabase.from("minyanim").select("id, full_schedule_zmanim_keys").in("id", minyanIds)
+      : Promise.resolve({ data: null, error: null }),
+    !fullSchedulePrayersReady && minyanIds.length
+      ? supabase.from("minyanim").select("id, full_schedule_show_prayers").in("id", minyanIds)
+      : Promise.resolve({ data: null, error: null }),
+    !fullScheduleLessonsReady && minyanIds.length
+      ? supabase.from("minyanim").select("id, full_schedule_show_lessons").in("id", minyanIds)
+      : Promise.resolve({ data: null, error: null }),
+    !mainScheduleContentReady && minyanIds.length
+      ? supabase.from("minyanim").select("id, schedule_show_prayers, schedule_show_lessons").in("id", minyanIds)
+      : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("synagogue_halacha_settings")
+      .select("start_date, source_key, display_mode")
+      .eq("synagogue_id", synagogueId)
+      .maybeSingle(),
+    getLessonWorkspace(synagogueId),
+    getAllBulletinItemsForAdmin(synagogueId),
+    getShabbatAgendaItemsByMinyanIds(minyanIds),
+    getParashaPrayerCatalogByMinyanIds(minyanIds),
+    (async () => {
+      try {
+        const todayIso = toIsoDateJerusalem();
+        const snap = await getDisplaySnapshot(todayIso, { omitDailyLearning: true });
+        const currentParasha =
+          applyOccasionDisplayLabel(snap.parasha, weeklyOccasionIso(todayIso)) ||
+          (snap.parasha && snap.parasha !== "לא נמצא" ? snap.parasha : null);
+        return { currentParasha, occasionDays: resolveOccasionCluster(todayIso).days };
+      } catch {
+        return {
+          currentParasha: null as string | null,
+          occasionDays: [] as ReturnType<typeof resolveOccasionCluster>["days"]
+        };
+      }
+    })()
   ]);
-  const halachaSettingsRes = await supabase
-    .from("synagogue_halacha_settings")
-    .select("start_date, source_key, display_mode")
-    .eq("synagogue_id", synagogueId)
-    .maybeSingle();
-  const messagingRes = await supabase
-    .from("synagogues")
-    .select("donation_url, aliyah_message_template")
-    .eq("id", synagogueId)
-    .maybeSingle();
-  const messagingRow = messagingRes.error
-    ? null
-    : (messagingRes.data as { donation_url?: string | null; aliyah_message_template?: string | null } | null);
-  const minyanDonationRes = minyanIds.length
-    ? await supabase.from("minyanim").select("id, donation_url").in("id", minyanIds)
-    : { data: [] as Array<{ id: string; donation_url: string | null }>, error: null };
+
+  if (minyanDonationRes.data) {
+    minyanDonationReady = !minyanDonationRes.error;
+  }
+  if (fullScheduleRes.data) fullScheduleReady = !fullScheduleRes.error;
+  if (fullSchedulePrayersRes.data) fullSchedulePrayersReady = !fullSchedulePrayersRes.error;
+  if (fullScheduleLessonsRes.data) fullScheduleLessonsReady = !fullScheduleLessonsRes.error;
+  if (mainScheduleContentRes.data) mainScheduleContentReady = !mainScheduleContentRes.error;
+
   const minyanDonationUrls = new Map(
-    (minyanDonationRes.error ? [] : (minyanDonationRes.data ?? [])).map((row) => [
-      String(row.id),
-      typeof row.donation_url === "string" ? row.donation_url : ""
-    ])
+    (
+      (minyanDonationRes.data as Array<{ id: string; donation_url: string | null }> | null) ??
+      (minyanRows as Array<{ id: string; donation_url?: string | null }>)
+    ).map((row) => [String(row.id), typeof row.donation_url === "string" ? row.donation_url : ""])
   );
-
-  const fullScheduleRes = minyanIds.length
-    ? await supabase.from("minyanim").select("id, full_schedule_zmanim_keys").in("id", minyanIds)
-    : { data: [] as Array<{ id: string; full_schedule_zmanim_keys: string[] | null }>, error: null };
   const fullScheduleKeys = new Map(
-    (fullScheduleRes.error ? [] : (fullScheduleRes.data ?? [])).map((row) => [
-      String(row.id),
-      sanitizeScheduleZmanimKeys(row.full_schedule_zmanim_keys)
-    ])
+    (
+      (fullScheduleRes.data as Array<{ id: string; full_schedule_zmanim_keys: string[] | null }> | null) ??
+      (minyanRows as Array<{ id: string; full_schedule_zmanim_keys?: string[] | null }>)
+    ).map((row) => [String(row.id), sanitizeScheduleZmanimKeys(row.full_schedule_zmanim_keys)])
   );
-
-  const fullSchedulePrayersRes = minyanIds.length
-    ? await supabase.from("minyanim").select("id, full_schedule_show_prayers").in("id", minyanIds)
-    : { data: [] as Array<{ id: string; full_schedule_show_prayers: boolean | null }>, error: null };
   const fullSchedulePrayers = new Map(
-    (fullSchedulePrayersRes.error ? [] : (fullSchedulePrayersRes.data ?? [])).map((row) => [
-      String(row.id),
-      row.full_schedule_show_prayers !== false
-    ])
+    (
+      (fullSchedulePrayersRes.data as Array<{ id: string; full_schedule_show_prayers: boolean | null }> | null) ??
+      (minyanRows as Array<{ id: string; full_schedule_show_prayers?: boolean | null }>)
+    ).map((row) => [String(row.id), row.full_schedule_show_prayers !== false])
   );
-  const fullScheduleLessonsRes = minyanIds.length
-    ? await supabase.from("minyanim").select("id, full_schedule_show_lessons").in("id", minyanIds)
-    : { data: [] as Array<{ id: string; full_schedule_show_lessons: boolean | null }>, error: null };
   const fullScheduleLessons = new Map(
-    (fullScheduleLessonsRes.error ? [] : (fullScheduleLessonsRes.data ?? [])).map((row) => [
-      String(row.id),
-      row.full_schedule_show_lessons !== false
-    ])
+    (
+      (fullScheduleLessonsRes.data as Array<{ id: string; full_schedule_show_lessons: boolean | null }> | null) ??
+      (minyanRows as Array<{ id: string; full_schedule_show_lessons?: boolean | null }>)
+    ).map((row) => [String(row.id), row.full_schedule_show_lessons !== false])
   );
-  const mainScheduleContentRes = minyanIds.length
-    ? await supabase.from("minyanim").select("id, schedule_show_prayers, schedule_show_lessons").in("id", minyanIds)
-    : {
-        data: [] as Array<{
-          id: string;
-          schedule_show_prayers: boolean | null;
-          schedule_show_lessons: boolean | null;
-        }>,
-        error: null
-      };
-  const mainScheduleContentReady = !mainScheduleContentRes.error;
   const mainScheduleShowPrayers = new Map(
-    (mainScheduleContentRes.error ? [] : (mainScheduleContentRes.data ?? [])).map((row) => [
-      String(row.id),
-      row.schedule_show_prayers !== false
-    ])
+    (
+      (mainScheduleContentRes.data as Array<{
+        id: string;
+        schedule_show_prayers: boolean | null;
+        schedule_show_lessons?: boolean | null;
+      }> | null) ?? (minyanRows as Array<{ id: string; schedule_show_prayers?: boolean | null }>)
+    ).map((row) => [String(row.id), row.schedule_show_prayers !== false])
   );
   const mainScheduleShowLessons = new Map(
-    (mainScheduleContentRes.error ? [] : (mainScheduleContentRes.data ?? [])).map((row) => [
-      String(row.id),
-      row.schedule_show_lessons === true
-    ])
+    (
+      (mainScheduleContentRes.data as Array<{
+        id: string;
+        schedule_show_lessons: boolean | null;
+      }> | null) ?? (minyanRows as Array<{ id: string; schedule_show_lessons?: boolean | null }>)
+    ).map((row) => [String(row.id), row.schedule_show_lessons === true])
   );
-  const lessonsWorkspace = await getLessonWorkspace(synagogueId);
-  const lessonsShowPriceRes = await supabase
-    .from("synagogues")
-    .select("lessons_show_price")
-    .eq("id", synagogueId)
-    .maybeSingle();
-  const lessonsShowPriceReady = !lessonsShowPriceRes.error;
-  const lessonsShowPrice =
-    lessonsShowPriceReady &&
-    (lessonsShowPriceRes.data as { lessons_show_price?: boolean | null } | null)?.lessons_show_price === true;
 
-  if (minyanRes.error || prayerRes.error || screensRes.error || halachaSettingsRes.error) {
+  if (minyanResError || prayerRes.error || screensRes.error || halachaSettingsRes.error) {
     return NextResponse.json({ ok: false, error: "failed_loading_settings" }, { status: 500 });
   }
 
-  const mappedMinyanim = (minyanRes.data ?? []).map((minyan) => ({
-    id: minyan.id,
-    name: minyan.name,
+  const mappedMinyanim = minyanRows.map((minyan) => ({
+    id: minyan.id as string,
+    name: String(minyan.name ?? ""),
+    isUnnamed: Boolean(minyan.is_unnamed) || !String(minyan.name ?? "").trim(),
+    isHub: Boolean(minyan.is_hub),
     donationUrl: minyanDonationUrls.get(String(minyan.id)) ?? "",
-    displayStyle: minyan.display_style,
+    displayStyle: (isDisplayStyle(String(minyan.display_style ?? ""))
+      ? (minyan.display_style as DisplayStyle)
+      : "classic") as DisplayStyle,
     displayPalette: resolveDisplayPalette(
-      isDisplayStyle(minyan.display_style) ? minyan.display_style : "classic",
-      typeof (minyan as { display_palette?: string | null }).display_palette === "string"
-        ? (minyan as { display_palette?: string | null }).display_palette
-        : null
+      isDisplayStyle(String(minyan.display_style ?? "")) ? (minyan.display_style as DisplayStyle) : "classic",
+      typeof minyan.display_palette === "string" ? minyan.display_palette : null
     ),
-    displayFont: resolveDisplayFont(
-      typeof (minyan as { display_font?: string | null }).display_font === "string"
-        ? (minyan as { display_font?: string | null }).display_font
-        : null
-    ),
-    isActive: minyan.is_active,
-    scheduleTimesListMode:
-      (minyan as { schedule_times_list?: string }).schedule_times_list === "prayers_only" ? "prayers_only" : "all",
+    displayFont: resolveDisplayFont(typeof minyan.display_font === "string" ? minyan.display_font : null),
+    isActive: Boolean(minyan.is_active),
+    scheduleTimesListMode: minyan.schedule_times_list === "prayers_only" ? "prayers_only" : "all",
     scheduleZmanimKeys: sanitizeScheduleZmanimKeys(
-      (minyan as { schedule_zmanim_keys?: string[] | null }).schedule_zmanim_keys
+      minyan.schedule_zmanim_keys as string[] | null | undefined
     ),
     scheduleShowPrayers: mainScheduleShowPrayers.get(String(minyan.id)) ?? true,
     scheduleShowLessons: mainScheduleShowLessons.get(String(minyan.id)) ?? false,
@@ -266,13 +377,11 @@ export async function GET(_: Request, context: { params: Promise<{ synagogueId: 
     fullScheduleShowPrayers: fullSchedulePrayers.get(String(minyan.id)) ?? true,
     fullScheduleShowLessons: fullScheduleLessons.get(String(minyan.id)) ?? true,
     dailyLearningKeys: sanitizeDailyLearningKeys(
-      (minyan as { daily_learning_keys?: string[] | null }).daily_learning_keys
+      minyan.daily_learning_keys as string[] | null | undefined
     ),
-    footerText: (minyan as { display_footer_text?: string | null }).display_footer_text ?? null,
+    footerText: typeof minyan.display_footer_text === "string" ? minyan.display_footer_text : null,
     haftarahMinhag: resolveHaftarahMinhag(
-      typeof (minyan as { haftarah_minhag?: string | null }).haftarah_minhag === "string"
-        ? (minyan as { haftarah_minhag?: string | null }).haftarah_minhag
-        : null
+      typeof minyan.haftarah_minhag === "string" ? minyan.haftarah_minhag : null
     ),
     prayerSettings: (prayerRes.data ?? [])
       .filter((p) => p.minyan_id === minyan.id)
@@ -304,27 +413,12 @@ export async function GET(_: Request, context: { params: Promise<{ synagogueId: 
     sourceKey: resolveHalachaSourceKey(halachaSettingsRes.data?.source_key),
     displayMode: (halachaSettingsRes.data?.display_mode as "summary" | "full") ?? "summary"
   };
-  const bulletinItems = await getAllBulletinItemsForAdmin(synagogueId);
-  const agendaByMinyan = await getShabbatAgendaItemsByMinyanIds(minyanIds);
-  const catalogByMinyan = await getParashaPrayerCatalogByMinyanIds(minyanIds);
   const minyanimWithAgenda = mappedMinyanim.map((minyan) => ({
     ...minyan,
     shabbatAgendaItems: minyan.id ? (agendaByMinyan[minyan.id] ?? []) : [],
     parashaCatalog: minyan.id ? (catalogByMinyan[minyan.id] ?? []) : []
   }));
-  let currentParasha: string | null = null;
-  let occasionDays: ReturnType<typeof resolveOccasionCluster>["days"] = [];
-  try {
-    const todayIso = toIsoDateJerusalem();
-    const snap = await getDisplaySnapshot(todayIso, { omitDailyLearning: true });
-    currentParasha =
-      applyOccasionDisplayLabel(snap.parasha, weeklyOccasionIso(todayIso)) ||
-      (snap.parasha && snap.parasha !== "לא נמצא" ? snap.parasha : null);
-    occasionDays = resolveOccasionCluster(todayIso).days;
-  } catch {
-    currentParasha = null;
-    occasionDays = [];
-  }
+  const { currentParasha, occasionDays } = occasionBundle;
 
   return NextResponse.json({
     ok: true,
@@ -336,11 +430,11 @@ export async function GET(_: Request, context: { params: Promise<{ synagogueId: 
         logoUpdatedAt: typeof synagogueRow.logo_updated_at === "string" ? synagogueRow.logo_updated_at : null,
         donationUrl: messagingRow?.donation_url ?? "",
         aliyahMessageTemplate: messagingRow?.aliyah_message_template ?? "",
-        messagingReady: !messagingRes.error,
-        minyanDonationReady: !minyanDonationRes.error,
-        fullScheduleReady: !fullScheduleRes.error,
-        fullSchedulePrayersReady: !fullSchedulePrayersRes.error,
-        fullScheduleLessonsReady: !fullScheduleLessonsRes.error,
+        messagingReady,
+        minyanDonationReady,
+        fullScheduleReady,
+        fullSchedulePrayersReady,
+        fullScheduleLessonsReady,
         mainScheduleContentReady,
         lessonsShowPriceReady,
         lessonsShowPrice
@@ -374,7 +468,13 @@ export async function POST(request: Request, context: { params: Promise<{ synago
     minyanim?: MinyanInput[];
     minyanId?: string;
     minyanName?: string;
-    minyanNames?: Array<{ id: string; name: string; haftarahMinhag?: string | null; donationUrl?: string | null }>;
+    minyanNames?: Array<{
+      id: string;
+      name: string;
+      haftarahMinhag?: string | null;
+      donationUrl?: string | null;
+      isHub?: boolean;
+    }>;
     prayerSettings?: PrayerSettingInput[];
     screens?: ScreenInput[];
     displayStyle?: DisplayStyle;
@@ -678,17 +778,53 @@ export async function POST(request: Request, context: { params: Promise<{ synago
         return NextResponse.json({ ok: false, error: halachaSettingsError.message }, { status: 500 });
       }
     }
-    for (const row of payload.minyanNames ?? []) {
-      if (!row.id || !row.name?.trim()) continue;
-      const { error } = await supabase
+    const minyanNameRows = payload.minyanNames ?? [];
+    const touchesHub = minyanNameRows.some((row) => row.isHub !== undefined);
+    if (touchesHub) {
+      const clearHub = await supabase
         .from("minyanim")
-        .update({
-          name: row.name.trim(),
-          haftarah_minhag: resolveHaftarahMinhag(row.haftarahMinhag),
-          ...(minyanDonationUrls.has(row.id) ? { donation_url: minyanDonationUrls.get(row.id) || null } : {})
-        })
+        .update({ is_hub: false, updated_at: new Date().toISOString() })
+        .eq("synagogue_id", synagogueId);
+      if (clearHub.error && !/is_hub/i.test(clearHub.error.message)) {
+        return NextResponse.json({ ok: false, error: clearHub.error.message }, { status: 500 });
+      }
+    }
+
+    for (const row of minyanNameRows) {
+      if (!row.id) continue;
+      const trimmedName = row.name?.trim() ?? "";
+      const patch: Record<string, unknown> = {
+        updated_at: new Date().toISOString()
+      };
+      if (trimmedName) {
+        patch.name = trimmedName;
+        patch.is_unnamed = false;
+      } else if (row.name !== undefined) {
+        patch.name = "";
+        patch.is_unnamed = true;
+      }
+      if (row.haftarahMinhag !== undefined) {
+        patch.haftarah_minhag = resolveHaftarahMinhag(row.haftarahMinhag);
+      }
+      if (minyanDonationUrls.has(row.id)) {
+        patch.donation_url = minyanDonationUrls.get(row.id) || null;
+      }
+      if (row.isHub === true) patch.is_hub = true;
+
+      let { error } = await supabase
+        .from("minyanim")
+        .update(patch)
         .eq("id", row.id)
         .eq("synagogue_id", synagogueId);
+      if (error && /is_unnamed|is_hub/i.test(error.message)) {
+        delete patch.is_unnamed;
+        delete patch.is_hub;
+        ({ error } = await supabase
+          .from("minyanim")
+          .update(patch)
+          .eq("id", row.id)
+          .eq("synagogue_id", synagogueId));
+      }
       if (error) {
         const missing = /donation_url/i.test(error.message);
         return NextResponse.json(
@@ -702,27 +838,11 @@ export async function POST(request: Request, context: { params: Promise<{ synago
 
   if (section === "minyan-create") {
     const name = payload.minyanName?.trim() || "מניין חדש";
-    const { data, error } = await supabase
-      .from("minyanim")
-      .insert({
-        synagogue_id: synagogueId,
-        name,
-        display_style: "classic",
-        display_palette: "inkIvory",
-        display_font: "heebo",
-        is_active: true
-      })
-      .select("id")
-      .single();
-    if (error || !data) return NextResponse.json({ ok: false, error: error?.message ?? "minyan_create_failed" }, { status: 500 });
-    const { error: screensError } = await supabase.from("minyan_display_screens").insert([
-      { minyan_id: data.id, screen_key: "main", sort_order: 1, duration_seconds: 20, enabled: true },
-      { minyan_id: data.id, screen_key: "clock", sort_order: 2, duration_seconds: 15, enabled: true },
-      { minyan_id: data.id, screen_key: "halacha", sort_order: 3, duration_seconds: 18, enabled: true },
-      { minyan_id: data.id, screen_key: "memorial", sort_order: 4, duration_seconds: 20, enabled: true }
-    ]);
-    if (screensError) return NextResponse.json({ ok: false, error: screensError.message }, { status: 500 });
-    return NextResponse.json({ ok: true });
+    const result = await createOrRevealMinyan(synagogueId, name);
+    if (result.error || !result.minyanId) {
+      return NextResponse.json({ ok: false, error: result.error ?? "minyan_create_failed" }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true, revealed: result.revealed, minyanId: result.minyanId });
   }
 
   if (section === "minyan-delete") {

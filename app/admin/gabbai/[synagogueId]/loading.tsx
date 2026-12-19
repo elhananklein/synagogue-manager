@@ -1,5 +1,5 @@
 import { GabbaiLoadingPanel } from "@/components/admin/gabbai-loading";
 
-export default function GabbaiPageLoading() {
+export default function GabbaiLoading() {
   return <GabbaiLoadingPanel title="טוען…" />;
 }

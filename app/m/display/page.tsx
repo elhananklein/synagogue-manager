@@ -70,6 +70,7 @@ export default async function MobileDisplayPage({
       tomorrowLessons={view.tomorrowLessons}
       lessonsScreen={view.lessonsScreen}
       haftarahMinhag={view.haftarahMinhag}
+      allMinyanPrayers={view.allMinyanPrayers}
       previewNetz={parseNetzPreviewPhase(singleParam(params.previewNetz))}
     />
     </>

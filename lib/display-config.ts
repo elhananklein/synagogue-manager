@@ -26,7 +26,14 @@ type MinyanRow = {
   schedule_zmanim_keys?: string[] | null;
   daily_learning_keys?: string[] | null;
   display_footer_text?: string | null;
+  is_unnamed?: boolean | null;
+  is_hub?: boolean | null;
 };
+
+const MINYAN_DISPLAY_FIELDS =
+  "id, name, display_style, display_palette, display_font, haftarah_minhag, schedule_times_list, schedule_zmanim_keys, daily_learning_keys, display_footer_text, is_unnamed, is_hub";
+const MINYAN_DISPLAY_FIELDS_BASE =
+  "id, name, display_style, display_palette, display_font, haftarah_minhag, schedule_times_list, schedule_zmanim_keys, daily_learning_keys, display_footer_text";
 
 /** UUID של Supabase — לא לבלבל עם מספר סידורי כמו "12" (אין מקפים). */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,18 +55,31 @@ export type MobileMinyanOption = {
 export async function listActiveMinyanim(synagogueId: string): Promise<MobileMinyanOption[]> {
   const supabase = getSupabaseAdminClient() ?? getSupabaseServerClient();
   if (!supabase || !synagogueId.trim()) return [];
-  const listRes = await supabase
+  const withFlags = await supabase
     .from("minyanim")
-    .select("id, name")
+    .select("id, name, is_unnamed")
     .eq("synagogue_id", synagogueId)
     .eq("is_active", true)
     .order("created_at", { ascending: true });
+  const listRes =
+    withFlags.error && /is_unnamed/i.test(withFlags.error.message)
+      ? await supabase
+          .from("minyanim")
+          .select("id, name")
+          .eq("synagogue_id", synagogueId)
+          .eq("is_active", true)
+          .order("created_at", { ascending: true })
+      : withFlags;
   if (listRes.error || !listRes.data?.length) return [];
-  return listRes.data.map((row, i) => ({
-    index: i + 1,
-    id: typeof row.id === "string" ? row.id : null,
-    name: typeof row.name === "string" && row.name.trim() ? row.name.trim() : `מניין ${i + 1}`
-  }));
+  return listRes.data.map((row, i) => {
+    const raw = typeof row.name === "string" ? row.name : "";
+    const unnamed = Boolean((row as { is_unnamed?: boolean }).is_unnamed) || !raw.trim();
+    return {
+      index: i + 1,
+      id: typeof row.id === "string" ? row.id : null,
+      name: unnamed ? `מניין ${i + 1}` : raw.trim()
+    };
+  });
 }
 
 export function resolveMinyanOrdinal(
@@ -94,7 +114,9 @@ export type ScreenKey =
   | "netz"
   | "lessons"
   | "chanukah"
-  | "memorial";
+  | "memorial"
+  | "serviceDuties"
+  | "allMinyanPrayers";
 
 export type HavdalahMode = "tzeit" | "minutes";
 
@@ -161,6 +183,10 @@ export type DisplayConfig = {
   synagogueName: string;
   minyanId: string | null;
   minyanName: string | null;
+  /** מניין מבואה — מציג בין השאר תפילות מרוכזות */
+  isHub: boolean;
+  /** מניין פנימי בלי שם גלוי */
+  isUnnamed: boolean;
   /** מיקום ומנהג לחישוב זמני היום וכניסת/יציאת שבת */
   location: SynagogueZmanimLocation;
   displayStyle: DisplayStyle;
@@ -196,6 +222,8 @@ const DEFAULT_CONFIG: DisplayConfig = {
   synagogueName: "בית כנסת",
   minyanId: null,
   minyanName: null,
+  isHub: false,
+  isUnnamed: false,
   location: DEFAULT_ZMANIM_LOCATION,
   displayStyle: "classic",
   displayPalette: "inkIvory",
@@ -277,34 +305,60 @@ export async function getDisplayConfig(synagogueId?: string | null, minyanSelect
 
   let chosenMinyan: MinyanRow | null = null;
 
-  if (!token) {
-    const r = await supabase
+  async function selectMinyanim(fields: string) {
+    return supabase!
       .from("minyanim")
-      .select("id, name, display_style, display_palette, display_font, haftarah_minhag, schedule_times_list, schedule_zmanim_keys, daily_learning_keys, display_footer_text")
+      .select(fields)
+      .eq("synagogue_id", synagogueId)
+      .eq("is_active", true)
+      .order("created_at", { ascending: true });
+  }
+
+  if (!token) {
+    let r = await supabase
+      .from("minyanim")
+      .select(MINYAN_DISPLAY_FIELDS)
       .eq("synagogue_id", synagogueId)
       .eq("is_active", true)
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle();
+    if (r.error && /is_unnamed|is_hub/i.test(r.error.message)) {
+      r = await supabase
+        .from("minyanim")
+        .select(MINYAN_DISPLAY_FIELDS_BASE)
+        .eq("synagogue_id", synagogueId)
+        .eq("is_active", true)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+    }
     if (!r.error && r.data) chosenMinyan = r.data as MinyanRow;
   } else if (isUuid(token)) {
-    const r = await supabase
+    let r = await supabase
       .from("minyanim")
-      .select("id, name, display_style, display_palette, display_font, haftarah_minhag, schedule_times_list, schedule_zmanim_keys, daily_learning_keys, display_footer_text")
+      .select(MINYAN_DISPLAY_FIELDS)
       .eq("id", token)
       .eq("synagogue_id", synagogueId)
       .eq("is_active", true)
       .maybeSingle();
+    if (r.error && /is_unnamed|is_hub/i.test(r.error.message)) {
+      r = await supabase
+        .from("minyanim")
+        .select(MINYAN_DISPLAY_FIELDS_BASE)
+        .eq("id", token)
+        .eq("synagogue_id", synagogueId)
+        .eq("is_active", true)
+        .maybeSingle();
+    }
     if (!r.error && r.data) chosenMinyan = r.data as MinyanRow;
   } else {
-    const listRes = await supabase
-      .from("minyanim")
-      .select("id, name, display_style, display_palette, display_font, haftarah_minhag, schedule_times_list, schedule_zmanim_keys, daily_learning_keys, display_footer_text")
-      .eq("synagogue_id", synagogueId)
-      .eq("is_active", true)
-      .order("created_at", { ascending: true });
+    let listRes = await selectMinyanim(MINYAN_DISPLAY_FIELDS);
+    if (listRes.error && /is_unnamed|is_hub/i.test(listRes.error.message)) {
+      listRes = await selectMinyanim(MINYAN_DISPLAY_FIELDS_BASE);
+    }
 
-    const rows = (listRes.data ?? []) as MinyanRow[];
+    const rows = (listRes.data ?? []) as unknown as MinyanRow[];
     if (!listRes.error && rows.length) {
       if (isOrdinalToken(token)) {
         const n = Number.parseInt(token, 10);
@@ -404,10 +458,15 @@ export async function getDisplayConfig(synagogueId?: string | null, minyanSelect
 
   const parashaCatalog = await getParashaPrayerCatalog(chosenMinyan.id);
 
+  const isUnnamed = Boolean(chosenMinyan.is_unnamed) || !String(chosenMinyan.name ?? "").trim();
+  const isHub = Boolean(chosenMinyan.is_hub);
+
   return {
     synagogueName: syn.name,
     minyanId: chosenMinyan.id,
-    minyanName: chosenMinyan.name,
+    minyanName: isUnnamed ? syn.name : chosenMinyan.name,
+    isHub,
+    isUnnamed,
     location,
     displayStyle: normalizeDisplayStyle(chosenMinyan.display_style),
     displayPalette: resolveDisplayPalette(

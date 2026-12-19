@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Copy, FileDown, FileSpreadsheet, FileUp, LayoutList, Loader2, Plus, Printer, Search, Table2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
 } from "@/lib/congregant-types";
 import type { CongregantImportIssue } from "@/lib/congregant-excel";
 import { buildRoster, filterRoster, rosterQueryString, type RosterFilter } from "@/lib/congregant-roster";
+import { EMPTY_SERVICE_DUTY_PREFS, type ServiceDutyPrefs } from "@/lib/service-duty-roles";
 
 export function CongregantsManager({
   synagogueId,
@@ -43,11 +44,32 @@ export function CongregantsManager({
   const [message, setMessage] = useState<string | null>(null);
 
   const [copying, setCopying] = useState(false);
+  const [dutyPrefs, setDutyPrefs] = useState<Record<string, ServiceDutyPrefs>>({});
+  const [dutyBusy, setDutyBusy] = useState(false);
   const selectedMinyan = minyanim.find((item) => item.id === minyanFilter) ?? minyanim[0] ?? null;
   const base = `/admin/gabbai/${encodeURIComponent(synagogueId)}/congregants`;
   const joinHref = congregantJoinPath(synagogueId, minyanFilter || null);
 
   const [view, setView] = useState<"cards" | "table">("cards");
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(
+          `/api/admin/gabbai/${encodeURIComponent(synagogueId)}/congregants/service-prefs`,
+          { cache: "no-store" }
+        );
+        const payload = (await response.json()) as { ok: boolean; data?: Record<string, ServiceDutyPrefs> };
+        if (!cancelled && payload.ok && payload.data) setDutyPrefs(payload.data);
+      } catch {
+        /* אופציונלי עד אחרי המיגרציה */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [synagogueId]);
   const [exporting, setExporting] = useState(false);
   const rosterFilter: RosterFilter = useMemo(
     () => ({ minyanId: minyanFilter || null, includeInactive: showInactive, query }),
@@ -112,6 +134,43 @@ export function CongregantsManager({
     } finally {
       setCopying(false);
     }
+  }
+
+  async function patchDutyPrefs(congregantIds: string[], patch: Partial<ServiceDutyPrefs>) {
+    if (!congregantIds.length) return;
+    setDutyBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `/api/admin/gabbai/${encodeURIComponent(synagogueId)}/congregants/service-prefs`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ congregantIds, patch })
+        }
+      );
+      const payload = (await response.json()) as { ok: boolean; error?: string };
+      if (!payload.ok) {
+        setError(mapCongregantApiError(payload.error) || "עדכון העדפות התורנות נכשל");
+        return;
+      }
+      setDutyPrefs((prev) => {
+        const next = { ...prev };
+        for (const id of congregantIds) {
+          next[id] = { ...(next[id] ?? EMPTY_SERVICE_DUTY_PREFS), ...patch };
+        }
+        return next;
+      });
+      setMessage("העדפות התורנות עודכנו");
+    } catch {
+      setError("עדכון העדפות התורנות נכשל");
+    } finally {
+      setDutyBusy(false);
+    }
+  }
+
+  async function toggleDutyPref(id: string, key: keyof ServiceDutyPrefs, value: boolean) {
+    await patchDutyPrefs([id], { [key]: value });
   }
 
   async function patchStatus(id: string, action: "approve" | "reject") {
@@ -328,6 +387,58 @@ export function CongregantsManager({
         </Button>
       </div>
 
+      {approved.length ? (
+        <div className="congregant-duty-bulk" style={{ marginBottom: "0.85rem" }}>
+          <p className="congregant-consent-meta" style={{ marginBottom: "0.4rem" }}>
+            סימון המוני לתורנויות (על המוצגים ברשימה):
+          </p>
+          <div className="congregant-toolbar" style={{ flexWrap: "wrap" }}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={dutyBusy || !approved.length}
+              onClick={() => void patchDutyPrefs(approved.map((r) => r.id), { willingChazan: true })}
+            >
+              כולם חזנים
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={dutyBusy || !approved.length}
+              onClick={() => void patchDutyPrefs(approved.map((r) => r.id), { willingBaalKoreh: true })}
+            >
+              כולם בעלי קורא
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={dutyBusy || !approved.length}
+              onClick={() => void patchDutyPrefs(approved.map((r) => r.id), { willingAnimZemirot: true })}
+            >
+              כולם אנעים
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={dutyBusy || !approved.length}
+              onClick={() =>
+                void patchDutyPrefs(approved.map((r) => r.id), {
+                  willingChazan: false,
+                  willingBaalKoreh: false,
+                  willingAnimZemirot: false
+                })
+              }
+            >
+              ניקוי הכל
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {message ? <p className="gabbai-ok mb-3">{message}</p> : null}
       {error ? <p className="gabbai-err mb-3">{error}</p> : null}
 
@@ -449,27 +560,61 @@ export function CongregantsManager({
           ) : null}
           {approved.length ? (
             <div className="congregant-list">
-              {approved.map((row) => (
-                <Link key={row.id} href={`${base}/${row.id}`} className="congregant-row">
-                  <span>
-                    <h3>{congregantDisplayName(row)}</h3>
-                    <p>
-                      {congregantPrayerName(row)}
-                      {row.minyanName ? ` · ${row.minyanName}` : ""}
-                      {row.phone ? ` · ${row.phone}` : ""}
-                    </p>
-                  </span>
-                  <span className="congregant-badges">
-                    {row.isGuest ? <span className="congregant-badge">אורח</span> : null}
-                    {row.messagesConsent ? (
-                      <span className="congregant-badge congregant-badge--consent" title="אישר לקבל הודעות">
-                        הודעות
+              {approved.map((row) => {
+                const prefs = dutyPrefs[row.id] ?? EMPTY_SERVICE_DUTY_PREFS;
+                return (
+                  <div key={row.id} className="congregant-row-wrap">
+                    <Link href={`${base}/${row.id}`} className="congregant-row">
+                      <span>
+                        <h3>{congregantDisplayName(row)}</h3>
+                        <p>
+                          {congregantPrayerName(row)}
+                          {row.minyanName ? ` · ${row.minyanName}` : ""}
+                          {row.phone ? ` · ${row.phone}` : ""}
+                        </p>
                       </span>
-                    ) : null}
-                    <span className="congregant-badge">{CONGREGANT_TRIBE_LABELS[row.tribe]}</span>
-                  </span>
-                </Link>
-              ))}
+                      <span className="congregant-badges">
+                        {row.isGuest ? <span className="congregant-badge">אורח</span> : null}
+                        {row.messagesConsent ? (
+                          <span className="congregant-badge congregant-badge--consent" title="אישר לקבל הודעות">
+                            הודעות
+                          </span>
+                        ) : null}
+                        <span className="congregant-badge">{CONGREGANT_TRIBE_LABELS[row.tribe]}</span>
+                      </span>
+                    </Link>
+                    <div className="congregant-row-actions congregant-duty-row-actions">
+                      <label className="congregant-check">
+                        <input
+                          type="checkbox"
+                          checked={prefs.willingChazan}
+                          disabled={dutyBusy}
+                          onChange={(e) => void toggleDutyPref(row.id, "willingChazan", e.target.checked)}
+                        />
+                        חזן
+                      </label>
+                      <label className="congregant-check">
+                        <input
+                          type="checkbox"
+                          checked={prefs.willingBaalKoreh}
+                          disabled={dutyBusy}
+                          onChange={(e) => void toggleDutyPref(row.id, "willingBaalKoreh", e.target.checked)}
+                        />
+                        קורא
+                      </label>
+                      <label className="congregant-check">
+                        <input
+                          type="checkbox"
+                          checked={prefs.willingAnimZemirot}
+                          disabled={dutyBusy}
+                          onChange={(e) => void toggleDutyPref(row.id, "willingAnimZemirot", e.target.checked)}
+                        />
+                        אנעים
+                      </label>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ) : null}
         </>

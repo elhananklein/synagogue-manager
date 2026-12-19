@@ -6,6 +6,8 @@ import { Sparkles, BookOpen, Clock, Sun, Sunrise, CalendarDays, ScrollText, Mega
 import { NetzBoard, useNetzWindowOpen } from "@/components/display/netz-board";
 import { LessonsScreenBoard } from "@/components/display/lessons-screen-board";
 import { ChanukahScreenBoard } from "@/components/display/chanukah-screen-board";
+import { AllMinyanPrayersBoard } from "@/components/display/all-minyan-prayers-board";
+import type { AllMinyanPrayersBoardData } from "@/lib/all-minyan-prayers";
 import type { NetzPhase } from "@/lib/netz-board";
 import { AnalogClock } from "@/components/display/analog-clock";
 import { LiveClock } from "@/components/display/live-clock";
@@ -54,7 +56,9 @@ type ScreenKey =
   | "netz"
   | "lessons"
   | "chanukah"
-  | "memorial";
+  | "memorial"
+  | "serviceDuties"
+  | "allMinyanPrayers";
 
 type RotatorScreen = {
   screenKey: ScreenKey;
@@ -126,6 +130,7 @@ type MobileDisplayRotatorProps = {
   tomorrowLessons?: LessonDisplayItem[];
   lessonsScreen?: LessonsScreenDay[];
   haftarahMinhag?: HaftarahMinhag;
+  allMinyanPrayers?: AllMinyanPrayersBoardData | null;
   previewNetz?: NetzPhase | null;
 };
 
@@ -144,7 +149,9 @@ const SCREEN_META: Record<ScreenKey, { title: string; Icon: typeof Sparkles }> =
   bulletin: { title: "לוח מודעות", Icon: Megaphone },
   netz: { title: "לוח הנץ", Icon: Sunrise },
   lessons: { title: "שיעורים", Icon: GraduationCap },
-  memorial: { title: "הנצחות", Icon: Flame }
+  memorial: { title: "הנצחות", Icon: Flame },
+  serviceDuties: { title: "תורנויות שבת", Icon: ScrollText },
+  allMinyanPrayers: { title: "תפילות בכל האולמות", Icon: CalendarDays }
 };
 
 function nowJerusalemMinutes() {
@@ -211,6 +218,7 @@ export function MobileDisplayRotator({
   tomorrowLessons: tomorrowLessonsProp = [],
   lessonsScreen: lessonsScreenProp = [],
   haftarahMinhag: haftarahMinhagProp = DEFAULT_HAFTARAH_MINHAG,
+  allMinyanPrayers: allMinyanPrayersProp = null,
   previewNetz = null
 }: MobileDisplayRotatorProps) {
   const [live, setLive] = useState(() => ({
@@ -236,7 +244,8 @@ export function MobileDisplayRotator({
     todayLessons: todayLessonsProp,
     tomorrowLessons: tomorrowLessonsProp,
     lessonsScreen: lessonsScreenProp,
-    haftarahMinhag: haftarahMinhagProp
+    haftarahMinhag: haftarahMinhagProp,
+    allMinyanPrayers: allMinyanPrayersProp
   }));
   const {
     synagogueName,
@@ -260,7 +269,8 @@ export function MobileDisplayRotator({
     todayLessons,
     tomorrowLessons,
     lessonsScreen,
-    haftarahMinhag
+    haftarahMinhag,
+    allMinyanPrayers
   } = live;
   const [showFullSchedule, setShowFullSchedule] = useState(false);
   const [showLessons, setShowLessons] = useState(false);
@@ -295,7 +305,8 @@ export function MobileDisplayRotator({
       todayLessons: next.todayLessons ?? [],
       tomorrowLessons: next.tomorrowLessons ?? [],
       lessonsScreen: next.lessonsScreen ?? [],
-      haftarahMinhag: next.haftarahMinhag ?? DEFAULT_HAFTARAH_MINHAG
+      haftarahMinhag: next.haftarahMinhag ?? DEFAULT_HAFTARAH_MINHAG,
+      allMinyanPrayers: next.allMinyanPrayers ?? null
     });
     const resolved = next.viewDate ?? toIsoDateJerusalem();
     const url = new URL(window.location.href);
@@ -462,6 +473,9 @@ export function MobileDisplayRotator({
         if (s.screenKey === "netz" && !netzVisible) return false;
         if (s.screenKey === "lessons" && lessonsScreen.length === 0) return false;
         if (s.screenKey === "memorial") return false;
+        if (s.screenKey === "serviceDuties") return false;
+        if (s.screenKey === "allMinyanPrayers" && (!allMinyanPrayers || allMinyanPrayers.groups.length === 0))
+          return false;
         return true;
       })
     );
@@ -474,7 +488,8 @@ export function MobileDisplayRotator({
     shabbat,
     bulletinItems.length,
     netzVisible,
-    lessonsScreen.length
+    lessonsScreen.length,
+    allMinyanPrayers
   ]);
 
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -590,6 +605,9 @@ export function MobileDisplayRotator({
           <ShabbatScreen shabbat={shabbat} nowMinutes={nowMinutes} highlightNow={viewDate === jerusalemTodayIso} />
         )}
         {screenKey === "bulletin" && <BulletinScreen items={bulletinItems} />}
+        {screenKey === "allMinyanPrayers" && allMinyanPrayers ? (
+          <AllMinyanPrayersBoard data={allMinyanPrayers} className="m-all-minyan-prayers" />
+        ) : null}
       </div>
     </>
   );

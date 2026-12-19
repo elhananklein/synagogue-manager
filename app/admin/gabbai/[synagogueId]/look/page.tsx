@@ -45,8 +45,15 @@ const SCREEN_OPTIONS: Array<{ key: ScreenKey; label: string }> = [
   { key: "fullSchedule", label: "לוח זמנים מלא" },
   { key: "shabbat", label: "שבת וחגים" },
   { key: "bulletin", label: "לוח מודעות" },
-  { key: "memorial", label: "הנצחות (אוטומטי על הקיר)" }
+  { key: "memorial", label: "הנצחות (אוטומטי על הקיר)" },
+  { key: "serviceDuties", label: "תורנויות שבת" },
+  { key: "allMinyanPrayers", label: "תפילות בכל האולמות (מבואה)" }
 ];
+
+function screenOptionsFor(minyan: GabbaiMinyan | undefined): Array<{ key: ScreenKey; label: string }> {
+  if (minyan?.isHub) return SCREEN_OPTIONS;
+  return SCREEN_OPTIONS.filter((opt) => opt.key !== "allMinyanPrayers");
+}
 
 function renumberScreens(screens: ScreenSetting[]): ScreenSetting[] {
   return screens.map((screen, index) => ({ ...screen, sortOrder: index + 1 }));
@@ -152,6 +159,7 @@ export default function GabbaiLookPage({
   const [error, setError] = useState<string | null>(null);
 
   const minyan = minyanim[minyanIndex] ?? minyanim[0];
+  const screenOptions = screenOptionsFor(minyan);
 
   function update(patch: Partial<GabbaiMinyan> | ((m: GabbaiMinyan) => GabbaiMinyan)) {
     setMinyanim((prev) =>
@@ -308,7 +316,7 @@ export default function GabbaiLookPage({
             type="button"
             variant="outline"
             size="sm"
-            disabled={minyan.screens.length >= SCREEN_OPTIONS.length}
+            disabled={minyan.screens.length >= screenOptions.length}
             onClick={() => {
               update((m) => ({
                 ...m,
@@ -330,8 +338,8 @@ export default function GabbaiLookPage({
         </div>
         {(() => {
           const used = new Set(minyan.screens.map((s) => s.screenKey).filter(Boolean));
-          const available = SCREEN_OPTIONS.filter((opt) => !used.has(opt.key));
-          if (!available.length || minyan.screens.length >= SCREEN_OPTIONS.length) return null;
+          const available = screenOptions.filter((opt) => !used.has(opt.key));
+          if (!available.length || minyan.screens.length >= screenOptions.length) return null;
           return (
             <div className="mb-3 rounded-xl border border-dashed border-border bg-muted/30 p-3">
               <p className="mb-2 text-xs font-medium text-muted-foreground">הוספה מהירה של מסך שעדיין לא ברשימה:</p>
@@ -437,7 +445,7 @@ export default function GabbaiLookPage({
                   }}
                 >
                   <option value="">בחרו מסך…</option>
-                  {SCREEN_OPTIONS.map((opt) => {
+                  {screenOptions.map((opt) => {
                     const takenByOther = minyan.screens.some((s, j) => j !== screenIndex && s.screenKey === opt.key);
                     return (
                       <option key={opt.key} value={opt.key} disabled={takenByOther}>

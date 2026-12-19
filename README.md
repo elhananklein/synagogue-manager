@@ -27,6 +27,15 @@ Next.js 15 project scaffold for a synagogue management system, fully RTL and Heb
 
 4. Apply DB schema in Supabase SQL editor using `supabase/schema.sql`.
 
+## Staging (בדיקות לפני פרוד)
+
+סביבת בדיקות נפרדת (Supabase Staging + Vercel Preview):
+
+- הוראות הקמה וצ׳קליסט: [`docs/staging.md`](docs/staging.md)
+- סדר מיגרציות SQL: [`docs/supabase-migration-order.md`](docs/supabase-migration-order.md)
+- Seed מינימלי: [`docs/staging-seed.sql`](docs/staging-seed.sql)
+- רשימת קבצים לפי הסדר: `node scripts/list-staging-migrations.mjs`
+
 ## Implemented
 
 - RTL Hebrew global layout (`dir="rtl"`, Hebrew font)

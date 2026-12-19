@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
   type CongregantRecord,
   type MessagesConsentSource
 } from "@/lib/congregant-types";
+import { EMPTY_SERVICE_DUTY_PREFS, type ServiceDutyPrefs } from "@/lib/service-duty-roles";
 import { getPublicSiteUrl } from "@/lib/site-url";
 
 type ConsentMeta = {
@@ -69,6 +70,35 @@ export function CongregantForm({
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [people, setPeople] = useState(familyPeople);
+  const [dutyPrefs, setDutyPrefs] = useState<ServiceDutyPrefs>(EMPTY_SERVICE_DUTY_PREFS);
+  const [dutyPrefsLoaded, setDutyPrefsLoaded] = useState(!congregantId);
+
+  useEffect(() => {
+    if (!congregantId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(
+          `/api/admin/gabbai/${encodeURIComponent(synagogueId)}/congregants/service-prefs`,
+          { cache: "no-store" }
+        );
+        const payload = (await response.json()) as {
+          ok: boolean;
+          data?: Record<string, ServiceDutyPrefs>;
+        };
+        if (cancelled || !payload.ok || !payload.data) return;
+        const prefs = payload.data[congregantId];
+        if (prefs) setDutyPrefs(prefs);
+      } catch {
+        /* העדפות תורנות אופציונליות */
+      } finally {
+        if (!cancelled) setDutyPrefsLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [synagogueId, congregantId]);
 
   const selectedMinyan = minyanim.find((item) => item.id === input.minyanId) ?? minyanim[0] ?? null;
   const listHref = `/admin/gabbai/${encodeURIComponent(synagogueId)}/congregants`;
@@ -108,10 +138,18 @@ export function CongregantForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...input, registrationStatus: congregantId ? input.registrationStatus : "approved" })
       });
-      const payload = (await response.json()) as { ok: boolean; error?: string };
+      const payload = (await response.json()) as { ok: boolean; error?: string; data?: CongregantRecord | { id?: string } };
       if (!payload.ok) {
         setError(mapCongregantApiError(payload.error));
         return;
+      }
+      const prefsId = congregantId || (payload.data && "id" in payload.data ? payload.data.id : undefined);
+      if (prefsId) {
+        await fetch(`/api/admin/gabbai/${encodeURIComponent(synagogueId)}/congregants/service-prefs`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ congregantId: prefsId, patch: dutyPrefs })
+        });
       }
       router.push(listHref);
       router.refresh();
@@ -238,6 +276,38 @@ export function CongregantForm({
               />
               עולה לתורה
             </label>
+          </div>
+
+          <div className="congregant-duty-prefs" style={{ marginTop: "0.85rem" }}>
+            <p className="congregant-consent-meta" style={{ marginBottom: "0.45rem" }}>
+              מעוניין בתורנויות שבת{dutyPrefsLoaded ? "" : "…"}
+            </p>
+            <div className="congregant-grid congregant-grid--2">
+              <label className="congregant-check">
+                <input
+                  type="checkbox"
+                  checked={dutyPrefs.willingChazan}
+                  onChange={(e) => setDutyPrefs((prev) => ({ ...prev, willingChazan: e.target.checked }))}
+                />
+                חזן
+              </label>
+              <label className="congregant-check">
+                <input
+                  type="checkbox"
+                  checked={dutyPrefs.willingBaalKoreh}
+                  onChange={(e) => setDutyPrefs((prev) => ({ ...prev, willingBaalKoreh: e.target.checked }))}
+                />
+                בעל קורא
+              </label>
+              <label className="congregant-check">
+                <input
+                  type="checkbox"
+                  checked={dutyPrefs.willingAnimZemirot}
+                  onChange={(e) => setDutyPrefs((prev) => ({ ...prev, willingAnimZemirot: e.target.checked }))}
+                />
+                אנעים זמירות
+              </label>
+            </div>
           </div>
 
           <div className="congregant-consent-box">

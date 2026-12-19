@@ -4735,3 +4735,139 @@ optgroup {
   aspect-ratio: 16 / 10;
   max-width: 36rem;
 }
+
+.display-service-duties-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  justify-content: center;
+  padding: clamp(1.2rem, 3vw, 2.5rem);
+}
+
+.service-duties-board {
+  width: min(52rem, 100%);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.service-duties-board-title {
+  margin: 0 0 clamp(1rem, 2.5vw, 1.8rem);
+  font-size: clamp(1.6rem, 3.4vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.service-duties-board-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(0.65rem, 1.6vw, 1.1rem);
+}
+
+.service-duties-board-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.9fr) minmax(10rem, 1.2fr);
+  gap: 0.75rem 1.25rem;
+  align-items: baseline;
+  padding: clamp(0.55rem, 1.2vw, 0.85rem) clamp(0.75rem, 1.8vw, 1.2rem);
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, hsl(var(--card)) 82%, transparent);
+  border: 1px solid color-mix(in srgb, hsl(var(--border)) 70%, transparent);
+}
+
+.service-duties-board-role {
+  font-size: clamp(1.05rem, 2.1vw, 1.45rem);
+  font-weight: 700;
+  opacity: 0.88;
+  text-align: start;
+}
+
+.service-duties-board-name {
+  font-size: clamp(1.25rem, 2.6vw, 1.9rem);
+  font-weight: 800;
+  text-align: start;
+}
+
+.display-all-minyan-prayers-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  justify-content: center;
+  padding: clamp(1rem, 2.5vw, 2.2rem);
+}
+
+.all-minyan-prayers {
+  width: min(56rem, 100%);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.all-minyan-prayers-title {
+  margin: 0 0 clamp(0.9rem, 2.2vw, 1.6rem);
+  font-size: clamp(1.55rem, 3.2vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.all-minyan-prayers-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(0.55rem, 1.4vw, 1rem);
+}
+
+.all-minyan-prayers-group {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem 1.25rem;
+  align-items: start;
+  padding: clamp(0.55rem, 1.2vw, 0.9rem) clamp(0.7rem, 1.6vw, 1.15rem);
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, hsl(var(--card)) 82%, transparent);
+  border: 1px solid color-mix(in srgb, hsl(var(--border)) 70%, transparent);
+  text-align: start;
+}
+
+.all-minyan-prayers-group--shared {
+  border-color: color-mix(in srgb, hsl(var(--primary)) 45%, hsl(var(--border)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, hsl(var(--primary)) 18%, transparent);
+}
+
+.all-minyan-prayers-time {
+  font-size: clamp(1.35rem, 2.8vw, 2rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  min-width: 4.5rem;
+  padding-top: 0.15rem;
+}
+
+.all-minyan-prayers-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.all-minyan-prayers-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+
+.all-minyan-prayers-label {
+  font-size: clamp(1.05rem, 2.1vw, 1.45rem);
+  font-weight: 700;
+}
+
+.all-minyan-prayers-hall {
+  font-size: clamp(0.95rem, 1.8vw, 1.25rem);
+  font-weight: 600;
+  opacity: 0.82;
+}

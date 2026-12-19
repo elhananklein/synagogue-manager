@@ -69,6 +69,7 @@ export default function GabbaiSettingsPage({
           id: m.id as string,
           name: m.name,
           haftarahMinhag: m.haftarahMinhag,
+          isHub: m.isHub,
           ...(minyanDonationReady ? { donationUrl: m.donationUrl } : {})
         }))
     });
@@ -84,9 +85,10 @@ export default function GabbaiSettingsPage({
   async function addMinyan() {
     setSaving(true);
     setError(null);
+    const onlyUnnamed = minyanim.length === 1 && (minyanim[0]?.isUnnamed || !minyanim[0]?.name.trim());
     const payload = await saveGabbaiSection(synagogueId, {
       section: "minyan-create",
-      minyanName: "מניין חדש"
+      minyanName: onlyUnnamed ? "מניין ראשון" : "מניין חדש"
     });
     setSaving(false);
     if (!payload.ok) {
@@ -94,7 +96,11 @@ export default function GabbaiSettingsPage({
       return;
     }
     await reload();
-    setMessage("נוסף מניין חדש — אפשר לשנות את שמו ולשמור");
+    setMessage(
+      payload.revealed
+        ? "ניתן שם למניין — אפשר לשנות אותו ולשמור. להוספת אולם נוסף לחצו שוב על «הוספת מניין»."
+        : "נוסף מניין חדש — אפשר לשנות את שמו ולשמור"
+    );
   }
 
   async function deleteMinyan(id: string) {
@@ -148,9 +154,11 @@ export default function GabbaiSettingsPage({
 
       <section className="mb-8">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-base font-extrabold">מניינים</h2>
+          <h2 className="text-base font-extrabold">מניינים / אולמות</h2>
           <Button type="button" variant="outline" size="sm" onClick={() => void addMinyan()} disabled={saving}>
-            הוספת מניין
+            {minyanim.length === 1 && (minyanim[0]?.isUnnamed || !minyanim[0]?.name.trim())
+              ? "מתן שם למניין"
+              : "הוספת מניין"}
           </Button>
         </div>
         <div className="space-y-2">
@@ -161,9 +169,14 @@ export default function GabbaiSettingsPage({
                 <input
                   className="h-11 w-full rounded-md border border-border bg-background px-3"
                   value={m.name}
-                  placeholder={`מניין ${i + 1}`}
+                  placeholder={m.isUnnamed ? "בלי שם — מוצג כשם בית הכנסת" : `מניין ${i + 1}`}
                   onChange={(e) => {
-                    setMinyanim((prev) => prev.map((row, j) => (j === i ? { ...row, name: e.target.value } : row)));
+                    const name = e.target.value;
+                    setMinyanim((prev) =>
+                      prev.map((row, j) =>
+                        j === i ? { ...row, name, isUnnamed: !name.trim() } : row
+                      )
+                    );
                     setMessage(null);
                   }}
                 />
@@ -186,6 +199,25 @@ export default function GabbaiSettingsPage({
                   ))}
                 </select>
               </label>
+              {minyanim.length > 1 ? (
+                <label className="flex h-11 items-center gap-2 rounded-md border border-border bg-background px-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={m.isHub}
+                    onChange={(e) => {
+                      const isHub = e.target.checked;
+                      setMinyanim((prev) =>
+                        prev.map((row, j) => ({
+                          ...row,
+                          isHub: j === i ? isHub : isHub ? false : row.isHub
+                        }))
+                      );
+                      setMessage(null);
+                    }}
+                  />
+                  מסך מבואה
+                </label>
+              ) : null}
               {m.id && minyanim.length > 1 ? (
                 <Button type="button" variant="outline" size="sm" onClick={() => setPendingDeleteId(m.id ?? null)}>
                   מחיקה
@@ -196,6 +228,9 @@ export default function GabbaiSettingsPage({
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
           נוסח המניין קובע את ההפטרה במסך השבת ואת ברכת השנים על הקיר. לא משנים את זה במראה המסך.
+          {minyanim.length > 1
+            ? " «מסך מבואה» — מניין אחד שמציג בסבב שלו גם לוח תפילות מכל האולמות (במראה המסך)."
+            : " כשיש אולם אחד בלי שם — בית הכנסת מתנהג כמניין יחיד. «מתן שם» או «הוספת מניין» נותנים שם בלי ליצור שורה כפולה."}
         </p>
       </section>
 

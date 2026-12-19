@@ -21,6 +21,10 @@ import { NetzBoard, useNetzWindowOpen } from "@/components/display/netz-board";
 import { LessonsScreenBoard } from "@/components/display/lessons-screen-board";
 import { ChanukahScreenBoard } from "@/components/display/chanukah-screen-board";
 import { MemorialBoard } from "@/components/display/memorial-board";
+import { ServiceDutiesBoard } from "@/components/display/service-duties-board";
+import { AllMinyanPrayersBoard } from "@/components/display/all-minyan-prayers-board";
+import type { ServiceDutyDisplayItem } from "@/lib/service-duty-roles";
+import type { AllMinyanPrayersBoardData } from "@/lib/all-minyan-prayers";
 import { useHideMainPrayerTimes } from "@/hooks/use-hide-main-prayer-times";
 import type { NetzPhase } from "@/lib/netz-board";
 import type { LessonsScreenDay } from "@/lib/lessons-types";
@@ -41,7 +45,9 @@ type ScreenKey =
   | "netz"
   | "lessons"
   | "chanukah"
-  | "memorial";
+  | "memorial"
+  | "serviceDuties"
+  | "allMinyanPrayers";
 
 type RotatorScreen = {
   screenKey: ScreenKey;
@@ -592,6 +598,8 @@ export function DisplayRotator({
   viewDate: viewDateProp,
   lessonsScreen: lessonsScreenProp = [],
   memorialsToday: memorialsTodayProp = [],
+  serviceDuties: serviceDutiesProp = null,
+  allMinyanPrayers: allMinyanPrayersProp = null,
   disableFullscreen = false,
   previewNetz = null
 }: {
@@ -645,6 +653,8 @@ export function DisplayRotator({
   viewDate?: string;
   lessonsScreen?: LessonsScreenDay[];
   memorialsToday?: MemorialRecord[];
+  serviceDuties?: { title: string; items: ServiceDutyDisplayItem[] } | null;
+  allMinyanPrayers?: AllMinyanPrayersBoardData | null;
   /** תצוגת קיר לגבאי — בלי מסך מלא אוטומטי */
   disableFullscreen?: boolean;
   /** בדיקה ישירה: לפני הנץ או אחריו, בלי לחכות לחלון הזמן */
@@ -670,7 +680,9 @@ export function DisplayRotator({
     bulletinItems: bulletinItemsProp,
     viewDate: viewDateProp,
     lessonsScreen: lessonsScreenProp,
-    memorialsToday: memorialsTodayProp
+    memorialsToday: memorialsTodayProp,
+    serviceDuties: serviceDutiesProp,
+    allMinyanPrayers: allMinyanPrayersProp
   }));
   const {
     synagogueId,
@@ -692,7 +704,9 @@ export function DisplayRotator({
     bulletinItems,
     viewDate,
     lessonsScreen,
-    memorialsToday
+    memorialsToday,
+    serviceDuties,
+    allMinyanPrayers
   } = live;
 
   const refreshLive = useDisplayLiveRefresh((view) => {
@@ -724,6 +738,9 @@ export function DisplayRotator({
       if (s.screenKey === "netz" && !netzVisible) return false;
       if (s.screenKey === "lessons" && lessonsScreen.length === 0) return false;
       if (s.screenKey === "memorial" && memorialsToday.length === 0) return false;
+      if (s.screenKey === "serviceDuties" && (!serviceDuties || serviceDuties.items.length === 0)) return false;
+      if (s.screenKey === "allMinyanPrayers" && (!allMinyanPrayers || allMinyanPrayers.groups.length === 0))
+        return false;
       return true;
     });
   }, [
@@ -737,7 +754,9 @@ export function DisplayRotator({
     style,
     netzVisible,
     lessonsScreen.length,
-    memorialsToday.length
+    memorialsToday.length,
+    serviceDuties,
+    allMinyanPrayers
   ]);
   const [index, setIndex] = useState(0);
   const [halachaSeifIndex, setHalachaSeifIndex] = useState(0);
@@ -1371,6 +1390,28 @@ export function DisplayRotator({
             )}
           >
             <MemorialBoard items={memorialsToday} />
+          </section>
+        ) : null}
+
+        {currentScreen === "serviceDuties" && serviceDuties ? (
+          <section
+            className={cn(
+              "display-clock-screen display-card display-service-duties-screen",
+              isWoodSilverRevolution && "display-clock-screen--ws-revolution"
+            )}
+          >
+            <ServiceDutiesBoard title={serviceDuties.title} items={serviceDuties.items} />
+          </section>
+        ) : null}
+
+        {currentScreen === "allMinyanPrayers" && allMinyanPrayers ? (
+          <section
+            className={cn(
+              "display-clock-screen display-card display-all-minyan-prayers-screen",
+              isWoodSilverRevolution && "display-clock-screen--ws-revolution"
+            )}
+          >
+            <AllMinyanPrayersBoard data={allMinyanPrayers} />
           </section>
         ) : null}
 
