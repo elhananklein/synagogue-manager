@@ -23,8 +23,8 @@ export function ServiceDutiesBulkPanel({ synagogueId }: { synagogueId: string })
 
   const today = jerusalemTodayIso();
   const todayH = gregorianToHebrew(today, false);
-  const [hebYear, setHebYear] = useState(todayH?.year ?? 5786);
-  const [hebMonth, setHebMonth] = useState(todayH?.month ?? 1);
+  const hebYear = todayH?.year ?? 5786;
+  const hebMonth = todayH?.month ?? 1;
   const months = useMemo(() => hebrewMonthsForYear(hebYear), [hebYear]);
 
   useEffect(() => {
