@@ -272,14 +272,28 @@ export function congregantDisplayName(input: Pick<CongregantInput, "firstName" |
   return [input.firstName, input.middleName, input.lastName].map((part) => part.trim()).filter(Boolean).join(" ");
 }
 
+function clearedBirthDates(input: CongregantInput): CongregantInput {
+  return {
+    ...input,
+    gregorianBirthDate: "",
+    hebrewBirthYear: 0,
+    hebrewBirthMonth: 7,
+    hebrewBirthDay: 1,
+    bornAfterSunset: false
+  };
+}
+
 export function applyBirthConversion(
   input: CongregantInput,
   source: BirthDateSource
 ): { next: CongregantInput; error: string | null } {
   const afterSunset = input.bornAfterSunset;
   if (source === "gregorian") {
+    if (!input.gregorianBirthDate.trim()) {
+      return { next: clearedBirthDates(input), error: null };
+    }
     if (!isIsoDate(input.gregorianBirthDate)) {
-      return { next: input, error: "יש למלא תאריך לידה לועזי מלא, כולל שנה" };
+      return { next: input, error: "תאריך לידה לועזי לא מלא — השלימו כולל שנה, או השאירו ריק" };
     }
     const hebrew = gregorianToHebrew(input.gregorianBirthDate, afterSunset);
     if (!hebrew) return { next: input, error: "לא הצלחנו להמיר את התאריך הלועזי" };
@@ -293,13 +307,16 @@ export function applyBirthConversion(
       error: null
     };
   }
+  if (input.hebrewBirthYear <= 0) {
+    return { next: clearedBirthDates(input), error: null };
+  }
   const hebrew = {
     year: input.hebrewBirthYear,
     month: input.hebrewBirthMonth,
     day: input.hebrewBirthDay
   };
   if (!isValidHebrewDate(hebrew)) {
-    return { next: input, error: "יש למלא תאריך לידה עברי מלא ותקין, כולל שנה" };
+    return { next: input, error: "תאריך לידה עברי לא מלא או לא תקין — השלימו כולל שנה, או השאירו ריק" };
   }
   const gregorian = hebrewToGregorian(hebrew, afterSunset);
   if (!gregorian) return { next: input, error: "לא הצלחנו להמיר את התאריך העברי" };
@@ -341,7 +358,16 @@ export function completeBirthDates(
   }
   if (hasGregorian) return { ...applyBirthConversion(input, "gregorian"), source: "gregorian" };
   if (hasHebrew) return { ...applyBirthConversion(input, "hebrew"), source: "hebrew" };
-  return { next: input, source: preferredSource, error: "יש למלא תאריך לידה לועזי או עברי, כולל שנה" };
+  const partialGregorian = Boolean(input.gregorianBirthDate.trim()) && !hasGregorian;
+  const partialHebrew = input.hebrewBirthYear > 0 && !hasHebrew;
+  if (partialGregorian || partialHebrew) {
+    return {
+      next: input,
+      source: preferredSource,
+      error: "תאריך לידה חלקי — השלימו לועזי או עברי כולל שנה, או השאירו הכל ריק"
+    };
+  }
+  return { next: clearedBirthDates(input), source: preferredSource, error: null };
 }
 
 export function isYahrzeitRelation(value: string | null | undefined): value is YahrzeitRelation {

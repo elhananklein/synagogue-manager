@@ -177,7 +177,7 @@ export function CongregantFields({
 
       <div style={{ marginTop: "1rem" }}>
         <p className="mb-2 text-sm font-bold" style={{ color: "var(--c-muted)" }}>
-          תאריך לידה — ממלאים אחד, השני מחושב. שנה חובה.
+          תאריך לידה (לא חובה) — ממלאים אחד, השני מחושב. אם ממלאים — שנה חובה.
         </p>
         <div className="congregant-source" role="group" aria-label="איזה תאריך למלא">
           <button type="button" aria-pressed={birthSource === "gregorian"} onClick={() => onBirthSource("gregorian")}>
