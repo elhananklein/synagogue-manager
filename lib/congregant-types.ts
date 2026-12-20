@@ -24,12 +24,14 @@ export const CONGREGANT_GENDER_LABELS: Record<CongregantGender, string> = {
   female: "אשה"
 };
 
-export const FAMILY_RELATIONS = ["son", "daughter", "husband", "wife"] as const;
+export const FAMILY_RELATIONS = ["son", "daughter", "father", "mother", "husband", "wife"] as const;
 export type FamilyRelation = (typeof FAMILY_RELATIONS)[number];
 
 export const FAMILY_RELATION_LABELS: Record<FamilyRelation, string> = {
   son: "בן",
   daughter: "בת",
+  father: "אב",
+  mother: "אם",
   husband: "בעל",
   wife: "אשה"
 };
@@ -170,13 +172,41 @@ export function isFamilyRelation(value: string | null | undefined): value is Fam
 }
 
 export function genderForRelation(relation: FamilyRelation): CongregantGender {
-  return relation === "daughter" || relation === "wife" ? "female" : "male";
+  return relation === "daughter" || relation === "wife" || relation === "mother" ? "female" : "male";
 }
 
-export function inverseFamilyRelation(relation: FamilyRelation): FamilyRelation | null {
+/**
+ * הקרבה ההפוכה אצל הצד השני, לפי מגדר של מי שיוצר את הקישור.
+ * למשל: גבר מקשר «בן» → אצל הבן יופיע «אב»; אשה מקשרת «בן» → אצל הבן «אם».
+ */
+export function inverseFamilyRelation(
+  relation: FamilyRelation,
+  selfGender: CongregantGender
+): FamilyRelation {
   if (relation === "husband") return "wife";
   if (relation === "wife") return "husband";
-  return null;
+  if (relation === "son" || relation === "daughter") {
+    return selfGender === "female" ? "mother" : "father";
+  }
+  if (relation === "father" || relation === "mother") {
+    return selfGender === "female" ? "daughter" : "son";
+  }
+  return relation;
+}
+
+/** מתקן קרבה כשהמגדר של הנבחר לא תואם (למשל «בן» על אשה → «בת»). */
+export function coerceFamilyRelation(
+  relation: FamilyRelation,
+  relatedGender: CongregantGender
+): FamilyRelation {
+  if (relatedGender === genderForRelation(relation)) return relation;
+  if (relation === "husband") return "wife";
+  if (relation === "wife") return "husband";
+  if (relation === "son") return "daughter";
+  if (relation === "daughter") return "son";
+  if (relation === "father") return "mother";
+  if (relation === "mother") return "father";
+  return relation;
 }
 
 export function parseCongregantTribe(raw: string | null | undefined): CongregantTribe | null {

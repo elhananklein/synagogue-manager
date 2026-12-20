@@ -492,14 +492,24 @@ export async function replaceCongregantRelations(
     .eq("synagogue_id", synagogueId)
     .eq("congregant_id", congregantId);
   if (clearOutgoing.error) return { links: [] as CongregantFamilyMember[], error: mapDbError(clearOutgoing.error.message) };
-  const clearSpouses = await supabase
+  /** מוחק גם את הקישורים ההפוכים אצל הצד השני (בעל↔אשה, הורה↔ילד) */
+  const clearIncoming = await supabase
     .from("congregant_relations")
     .delete()
     .eq("synagogue_id", synagogueId)
     .eq("related_id", congregantId)
-    .in("relation", ["husband", "wife"]);
-  if (clearSpouses.error) return { links: [] as CongregantFamilyMember[], error: mapDbError(clearSpouses.error.message) };
+    .in("relation", ["husband", "wife", "son", "daughter", "father", "mother"]);
+  if (clearIncoming.error) return { links: [] as CongregantFamilyMember[], error: mapDbError(clearIncoming.error.message) };
   if (!links.length) return { links: [] as CongregantFamilyMember[] };
+
+  const selfRes = await supabase
+    .from("congregants")
+    .select("gender")
+    .eq("synagogue_id", synagogueId)
+    .eq("id", congregantId)
+    .maybeSingle();
+  if (selfRes.error) return { links: [] as CongregantFamilyMember[], error: mapDbError(selfRes.error.message) };
+  const selfGender = isCongregantGender(selfRes.data?.gender) ? selfRes.data.gender : "male";
 
   const relatedIds = links.map((item) => item.relatedId);
   const people = await supabase
@@ -531,16 +541,14 @@ export async function replaceCongregantRelations(
   }
 
   const rows = links.flatMap((link) => {
-    const inverse = inverseFamilyRelation(link.relation);
-    const base = {
-      synagogue_id: synagogueId,
-      congregant_id: congregantId,
-      related_id: link.relatedId,
-      relation: link.relation
-    };
-    if (!inverse) return [base];
+    const inverse = inverseFamilyRelation(link.relation, selfGender);
     return [
-      base,
+      {
+        synagogue_id: synagogueId,
+        congregant_id: congregantId,
+        related_id: link.relatedId,
+        relation: link.relation
+      },
       {
         synagogue_id: synagogueId,
         congregant_id: link.relatedId,

@@ -87,11 +87,12 @@
 57. `service-duties-migration.sql` — תורנויות שבת + `serviceDuties` ב־CHECK של מסכים
 58. `gabbai-query-indexes-migration.sql` — אינדקסים לשאילתות נפוצות בממשק הגבאי
 59. `hub-minyan-migration.sql` — `is_unnamed` / `is_hub` + `allMinyanPrayers` ב־CHECK של מסכים
+60. `family-parents-migration.sql` — אב/אם ב־`congregant_relations` (קישור דו־כיווני)
 
 ### 8. התראות ועדכוני מערכת
-60. `push-notifications-migration.sql`
-61. `system-announcements-migration.sql`
-62. `system-announcements-source-hash-migration.sql`
+61. `push-notifications-migration.sql`
+62. `system-announcements-migration.sql`
+63. `system-announcements-source-hash-migration.sql`
 
 ## אחרי המיגרציות
 1. Seed — ראו [`staging.md`](staging.md#seed-מינימלי) ו־[`staging-seed.sql`](staging-seed.sql)

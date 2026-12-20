@@ -185,11 +185,21 @@ function pairKey(a: string, b: string) {
 function buildRelativePairs(relations: RecommendRelation[], genderById: Map<string, CongregantGender>) {
   const childrenOf = new Map<string, Set<string>>();
   for (const row of relations) {
-    if (row.relation !== "son") continue;
-    if (genderById.get(row.relatedId) !== "male") continue;
-    const set = childrenOf.get(row.congregantId) ?? new Set<string>();
-    set.add(row.relatedId);
-    childrenOf.set(row.congregantId, set);
+    // הורה→בן או בן→אב (קישור דו־כיווני); רק בנים זכרים לעניין קרבה בעליות
+    let parentId: string | null = null;
+    let childId: string | null = null;
+    if (row.relation === "son") {
+      parentId = row.congregantId;
+      childId = row.relatedId;
+    } else if (row.relation === "father") {
+      parentId = row.relatedId;
+      childId = row.congregantId;
+    }
+    if (!parentId || !childId) continue;
+    if (genderById.get(childId) !== "male") continue;
+    const set = childrenOf.get(parentId) ?? new Set<string>();
+    set.add(childId);
+    childrenOf.set(parentId, set);
   }
   const pairs = new Set<string>();
   for (const [parentId, children] of childrenOf) {

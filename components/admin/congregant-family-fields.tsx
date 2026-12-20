@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import {
   FAMILY_RELATION_LABELS,
   FAMILY_RELATIONS,
+  coerceFamilyRelation,
   congregantDisplayName,
   genderForRelation,
   type CongregantFamilyLink,
@@ -50,16 +51,7 @@ export function CongregantFamilyFields({
   function addLink() {
     if (!relatedId) return;
     const person = byId.get(relatedId);
-    const nextRelation =
-      person && person.gender !== genderForRelation(relation)
-        ? person.gender === "female"
-          ? relation === "husband"
-            ? "wife"
-            : "daughter"
-          : relation === "wife"
-            ? "husband"
-            : "son"
-        : relation;
+    const nextRelation = person ? coerceFamilyRelation(relation, person.gender) : relation;
     onChange([...value, { relatedId, relation: nextRelation }]);
     setRelatedId("");
   }
@@ -70,7 +62,8 @@ export function CongregantFamilyFields({
         בן משפחה
       </p>
       <p className="mb-2 text-xs" style={{ color: "var(--c-muted)" }}>
-        קישור לבן, בת, בעל או אשה שכבר רשומים — או הוספת כרטיס חדש.
+        קישור לבן, בת, אב, אם, בעל או אשה שכבר רשומים — או הוספת כרטיס חדש. אחרי שמירת הכרטיס הקישור נשמר משני
+        הצדדים.
       </p>
 
       {value.length ? (
