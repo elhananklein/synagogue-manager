@@ -28,6 +28,7 @@ export function CongregantQuickAddDialog({
   minyanId,
   nameQuery,
   initialGender,
+  purpose = "aliyah",
   onClose,
   onCreated
 }: {
@@ -36,6 +37,8 @@ export function CongregantQuickAddDialog({
   minyanId: string | null;
   nameQuery: string;
   initialGender?: CongregantInput["gender"];
+  /** הקשר שבו נפתח הדיאלוג — משנה את נוסח ההסבר והשמירה */
+  purpose?: "aliyah" | "family";
   onClose: () => void;
   onCreated: (row: CongregantRecord) => void;
 }) {
@@ -117,7 +120,11 @@ export function CongregantQuickAddDialog({
         <div className="aliyah-modal-head">
           <div>
             <h2 id="aliyah-add-congregant-title">מתפלל חדש</h2>
-            <p>אחרי השמירה נחזור ישר לעלייה, בלי לעבור מסך.</p>
+            <p>
+              {purpose === "family"
+                ? "אחרי השמירה יקושר אוטומטית כבן משפחה בכרטיס הנוכחי."
+                : "אחרי השמירה נחזור ישר לעלייה, בלי לעבור מסך."}
+            </p>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={onClose} aria-label="סגירה">
             <X className="h-4 w-4" aria-hidden />
@@ -159,6 +166,8 @@ export function CongregantQuickAddDialog({
                 <Loader2 className="h-4 w-4 animate-spin" />
                 שומר…
               </span>
+            ) : purpose === "family" ? (
+              "שמירה וקישור"
             ) : (
               "שמירה והמשך לעלייה"
             )}

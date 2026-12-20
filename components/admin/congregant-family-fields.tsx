@@ -135,6 +135,7 @@ export function CongregantFamilyFields({
           minyanId={minyanId}
           nameQuery=""
           initialGender={genderForRelation(relation)}
+          purpose="family"
           onClose={() => setAdding(false)}
           onCreated={(row) => {
             onPersonAdded(row);

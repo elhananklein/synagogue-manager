@@ -641,3 +641,57 @@
   }
 }
 
+/* מודל הוספת מתפלל מהירה (עליות / בן משפחה) */
+.aliyah-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background: rgb(20 10 8 / 0.48);
+}
+
+.aliyah-modal {
+  width: 100%;
+  max-width: 38rem;
+  max-height: 92dvh;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 1rem 1rem 1.25rem;
+  border-radius: 1.1rem 1.1rem 0 0;
+  background: var(--c-panel, #fffdf8);
+  color: var(--c-ink, #3a1520);
+}
+
+.aliyah-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.aliyah-modal-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.aliyah-modal-head p {
+  margin: 0.25rem 0 0;
+  color: var(--c-muted, #5a3a30);
+  font-size: 0.88rem;
+}
+
+@media (min-width: 768px) {
+  .aliyah-modal-overlay {
+    align-items: center;
+    padding: 1.5rem;
+  }
+
+  .aliyah-modal {
+    border-radius: 1.1rem;
+  }
+}
+
