@@ -34,6 +34,9 @@
 12. `minyanim-royalblue-and-footer-migration.sql`
 13. `minyanim-verybold-palette-migration.sql`
 14. `minyanim-verybold-palette-burgundy-migration.sql`
+    - `minyanim-atik-yomin-style-migration.sql`
+    - `minyanim-atik-yomin-palette-migration.sql`
+    - `minyanim-remove-old-styles-migration.sql` — אחרי שהקוד בלי «עץ וכסף» ו«כחול מלכותי» באוויר
 15. `minyanim-display-font-migration.sql`
 16. `minyanim-haftarah-minhag-migration.sql`
 17. `minyanim-daily-learning-keys-migration.sql`

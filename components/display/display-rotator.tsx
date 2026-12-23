@@ -100,12 +100,6 @@ const TIMES_LIST_SCROLL_DURATION_SEC = 120;
 const TONIGHT_PRAYER_GRACE_MINUTES = 15;
 const WEEKDAY_HE = ["יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת"] as const;
 
-/**
- * WoodSilver בלבד: כותרת יום|שעון|תאריך עברי במסגרת עגולה, תוספות+דף במסגרת עגולה, ללא רשימת זמני תפילה.
- * ל־false — חוזרים לכותרת הקלאסית (שם בית כנסת, נקודות, שעון) ולרשימת הזמנים גם ב־woodSilver.
- */
-const ENABLE_WOOD_SILVER_REVOLUTION_LAYOUT = true;
-
 function jerusalemMinutesOfIso(iso: string | null): number | null {
   if (!iso) return null;
   const date = new Date(iso);
@@ -207,6 +201,11 @@ function PrayerTimesGroupedRows({
       ))}
     </div>
   );
+}
+
+/** «עתיק יומין»: גודל טקסט ההלכה (באחוזים מרוחב המסגרת) לפי אורך הסעיף, כדי שימלא את הקלף ולא ייחתך. */
+function ayHalachaSize(length: number) {
+  return Math.min(3.6, Math.max(1.3, Math.sqrt(2100 / Math.max(1, length)))).toFixed(2);
 }
 
 function toHebrewNumber(num: number) {
@@ -937,10 +936,10 @@ export function DisplayRotator({
   }, [disableFullscreen]);
 
   const currentScreen = enabledScreens.length ? enabledScreens[index % enabledScreens.length].screenKey : null;
-  const isWoodSilverRevolution = style === "woodSilver" && ENABLE_WOOD_SILVER_REVOLUTION_LAYOUT;
   const isVeryBold = style === "veryBold";
-  /** כמו woodSilver revolution: יום | שעון | תאריך עברי בכותרת — גם ב־Classic */
-  const useCenterClockBand = !isVeryBold && (isWoodSilverRevolution || style === "classic" || style === "royalBlue");
+  const isAtikYomin = style === "atikYomin";
+  /** יום | שעון | תאריך עברי בכותרת */
+  const useCenterClockBand = style === "classic";
   const nowJerusalem = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Jerusalem" }));
   const nowMinutes = nowJerusalem.getHours() * 60 + nowJerusalem.getMinutes();
   /** הקיר תמיד חי: אם הוא כבר על היום הבא, זה הגלגול של צאת הכוכבים */
@@ -1052,7 +1051,6 @@ export function DisplayRotator({
   const shouldAutoScroll =
     currentScreen === "main" &&
     timeSections.length > 0 &&
-    !isWoodSilverRevolution &&
     !isVeryBold &&
     scheduleTimesListMode !== "prayers_only";
   const halachaClosingLinePattern = /["״']?\s*כל השונה הלכות בכל יום\s+מובטח לו שהוא בן העולם הבא["״']?\s*$/;
@@ -1151,8 +1149,8 @@ export function DisplayRotator({
 
   return (
     <main
-      className={`display display--${style}${isVeryBold ? ` display-palette--${palette}` : ""}`}
-      data-display-palette={isVeryBold ? palette : undefined}
+      className={`display display--${style}${isVeryBold || isAtikYomin ? ` display-palette--${palette}` : ""}`}
+      data-display-palette={isVeryBold || isAtikYomin ? palette : undefined}
       data-display-font={font}
     >
       {!enabledScreens.length ? (
@@ -1189,10 +1187,56 @@ export function DisplayRotator({
           className={cn(
             "display-header",
             useCenterClockBand && "display-header--center-clock-band",
-            isVeryBold && "display-header--very-bold"
+            isVeryBold && "display-header--very-bold",
+            isAtikYomin && "display-header--atik-yomin"
           )}
         >
-          {isVeryBold ? (
+          {isAtikYomin ? (
+            <>
+              {adminHref ? (
+                <Link
+                  href={adminHref}
+                  className="display-ay-clock display-clock-admin-hit"
+                  aria-label="מעבר לממשק ניהול בית הכנסת"
+                  prefetch={false}
+                >
+                  <LiveClock showSeconds={false} />
+                </Link>
+              ) : (
+                <div className="display-ay-clock">
+                  <LiveClock showSeconds={false} />
+                </div>
+              )}
+              <div
+                className="display-ay-bar"
+                role="status"
+                aria-label={`מסך ${index + 1} מתוך ${enabledScreens.length}: ${jerusalemWeekdayLong}, ${snapshot.hebrewDate}`}
+              >
+                <div className="display-ay-day">{jerusalemWeekdayLong}</div>
+                <h1 className="display-ay-name">
+                  {minyanName ? `${synagogueName} · ${minyanName}` : synagogueName}
+                </h1>
+                <div
+                  className="display-ay-date"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    void refreshLive();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      void refreshLive();
+                    }
+                  }}
+                  aria-label="רענון נתוני התצוגה"
+                  title="רענון"
+                >
+                  {snapshot.hebrewDate}
+                </div>
+              </div>
+            </>
+          ) : isVeryBold ? (
             <>
               <div
                 className="display-vb-bar"
@@ -1374,7 +1418,6 @@ export function DisplayRotator({
           <section
             className={cn(
               "display-clock-screen display-card",
-              isWoodSilverRevolution && "display-clock-screen--ws-revolution",
               style === "classic" && useCenterClockBand && "display-clock-screen--classic-band"
             )}
           >
@@ -1384,10 +1427,7 @@ export function DisplayRotator({
 
         {currentScreen === "memorial" ? (
           <section
-            className={cn(
-              "display-clock-screen display-card display-memorial-screen",
-              isWoodSilverRevolution && "display-clock-screen--ws-revolution"
-            )}
+            className="display-clock-screen display-card display-memorial-screen"
           >
             <MemorialBoard items={memorialsToday} />
           </section>
@@ -1395,10 +1435,7 @@ export function DisplayRotator({
 
         {currentScreen === "serviceDuties" && serviceDuties ? (
           <section
-            className={cn(
-              "display-clock-screen display-card display-service-duties-screen",
-              isWoodSilverRevolution && "display-clock-screen--ws-revolution"
-            )}
+            className="display-clock-screen display-card display-service-duties-screen"
           >
             <ServiceDutiesBoard title={serviceDuties.title} items={serviceDuties.items} />
           </section>
@@ -1406,10 +1443,7 @@ export function DisplayRotator({
 
         {currentScreen === "allMinyanPrayers" && allMinyanPrayers ? (
           <section
-            className={cn(
-              "display-clock-screen display-card display-all-minyan-prayers-screen",
-              isWoodSilverRevolution && "display-clock-screen--ws-revolution"
-            )}
+            className="display-clock-screen display-card display-all-minyan-prayers-screen"
           >
             <AllMinyanPrayersBoard data={allMinyanPrayers} />
           </section>
@@ -1419,7 +1453,6 @@ export function DisplayRotator({
           <section
             className={cn(
               "display-clock-screen display-card display-chanukah-screen",
-              isWoodSilverRevolution && "display-clock-screen--ws-revolution",
               style === "classic" && useCenterClockBand && "display-clock-screen--classic-band"
             )}
           >
@@ -1445,7 +1478,6 @@ export function DisplayRotator({
             sourceTimes={snapshot.zmanimSourceTimes}
             variant="wall"
             className={cn(
-              isWoodSilverRevolution && "display-clock-screen--ws-revolution",
               style === "classic" && useCenterClockBand && "display-clock-screen--classic-band"
             )}
           />
@@ -1464,7 +1496,14 @@ export function DisplayRotator({
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="display-halacha-text">
+                  <p
+                    className="display-halacha-text"
+                    style={
+                      isAtikYomin
+                        ? ({ "--ay-halacha-size": ayHalachaSize(currentHalachaBody.length) } as CSSProperties)
+                        : undefined
+                    }
+                  >
                     {halachaText.intro ? <span className="display-halacha-intro">{halachaText.intro}</span> : null}
                     {halachaText.intro ? <br /> : null}
                     {halachaText.body}
@@ -1668,13 +1707,12 @@ export function DisplayRotator({
         ) : null}
 
         {currentScreen === "main" ? (
-          <section className={cn("display-main-grid", isWoodSilverRevolution && "display-main-grid--ws-revolution", hideMainTimes && "display-main-grid--info-only")}>
+          <section className={cn("display-main-grid", hideMainTimes && "display-main-grid--info-only")}>
             <div className="display-main-primary">
               <div className="display-main-primary-stack">
                 <PrimaryInfoStack
                   snapshot={snapshot}
-                  isWoodSilverRevolution={isWoodSilverRevolution}
-                  hideChromeDates={isWoodSilverRevolution || isVeryBold}
+                  hideChromeDates={isVeryBold || isAtikYomin}
                   amidahAddition={amidahAddition}
                   mevarchimText={shabbatMevarchimText}
                   omitWeekdayAdditions={hideMainTimes}
@@ -1683,7 +1721,7 @@ export function DisplayRotator({
               </div>
             </div>
 
-            {!isWoodSilverRevolution && !hideMainTimes ? (
+            {!hideMainTimes ? (
             <Card
               className={cn(
                 "display-card display-main-times-card",
@@ -1820,8 +1858,7 @@ export function DisplayRotator({
               ) : null}
               <PrimaryInfoStack
                 snapshot={snapshot}
-                isWoodSilverRevolution={isWoodSilverRevolution}
-                hideChromeDates={isWoodSilverRevolution || isVeryBold}
+                hideChromeDates={isVeryBold || isAtikYomin}
                 amidahAddition={amidahAddition}
                 mevarchimText={shabbatMevarchimText}
               />
@@ -2005,7 +2042,6 @@ function AdditionTileText({ text }: { text: string }) {
 
 function PrimaryInfoStack({
   snapshot,
-  isWoodSilverRevolution,
   hideChromeDates = false,
   amidahAddition,
   mevarchimText,
@@ -2013,7 +2049,6 @@ function PrimaryInfoStack({
   shabbatZmanim = null
 }: {
   snapshot: Snapshot;
-  isWoodSilverRevolution: boolean;
   hideChromeDates?: boolean;
   amidahAddition: string | null;
   mevarchimText?: string | null;
@@ -2033,7 +2068,7 @@ function PrimaryInfoStack({
   const lastExtraSpans = additionTiles.length % 2 === 1;
   const additionTileCount = additionTiles.length;
   const shabbatZmanimTiles =
-    !isWoodSilverRevolution && additionTileCount === 1 && shabbatZmanim
+    additionTileCount === 1 && shabbatZmanim
       ? [
           { key: "in", Icon: Flame, label: shabbatZmanim.candleLabel, time: shabbatZmanim.candle },
           { key: "out", Icon: MoonStar, label: shabbatZmanim.havdalahLabel, time: shabbatZmanim.havdalah }
@@ -2070,65 +2105,41 @@ function PrimaryInfoStack({
         </CardContent>
       </Card>
 
-      {isWoodSilverRevolution ? (
-        <div className="display-ws-additions-shell">
-          <div className="display-ws-additions-inner">
-            {additionTiles.map((text) => (
-              <p key={text} className="display-addition-text">
+      <div
+        className={cn(additionsClass, shabbatZmanimTiles && "display-main-additions--shabbat-zmanim")}
+        data-addition-count={additionTileCount}
+      >
+        {additionTiles.map((text, index) => (
+          <Card
+            key={text}
+            className={`display-card${lastExtraSpans && index === additionTiles.length - 1 ? " display-addition-single" : ""}`}
+          >
+            <CardContent className="display-addition-content !p-0">
+              <p className="display-addition-text">
                 <AdditionTileText text={text} />
               </p>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div
-          className={cn(additionsClass, shabbatZmanimTiles && "display-main-additions--shabbat-zmanim")}
-          data-addition-count={additionTileCount}
-        >
-          {additionTiles.map((text, index) => (
-            <Card
-              key={text}
-              className={`display-card${lastExtraSpans && index === additionTiles.length - 1 ? " display-addition-single" : ""}`}
-            >
-              <CardContent className="display-addition-content !p-0">
-                <p className="display-addition-text">
-                  <AdditionTileText text={text} />
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-          {shabbatZmanimTiles?.map(({ key, Icon, label, time }) => (
-            <Card key={key} className="display-card display-main-shabbat-zman">
-              <CardContent className="display-addition-content display-main-shabbat-zman-content !p-0">
-                <span className="display-main-shabbat-zman-heading">
-                  <Icon className="display-main-shabbat-zman-icon" aria-hidden strokeWidth={2.25} />
-                  <span>{label}</span>
-                </span>
-                <span className="display-main-shabbat-zman-time display-accent">{time ?? "—"}</span>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-      {isWoodSilverRevolution ? (
-        <div className="display-ws-daf-shell">
-          <Card className="display-card display-daf-card display-ws-daf-card-inner">
-            <CardContent className="display-daf-content !p-0">
-              <div className="display-daf-yomi">
-                דף יומי: <span className="display-accent">{snapshot.dafYomi}</span>
-              </div>
             </CardContent>
           </Card>
-        </div>
-      ) : (
-        <Card className="display-card display-daf-card">
-          <CardContent className="display-daf-content !p-0">
-            <div className="display-daf-yomi">
-              דף יומי: <span className="display-accent">{snapshot.dafYomi}</span>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+        ))}
+        {shabbatZmanimTiles?.map(({ key, Icon, label, time }) => (
+          <Card key={key} className="display-card display-main-shabbat-zman">
+            <CardContent className="display-addition-content display-main-shabbat-zman-content !p-0">
+              <span className="display-main-shabbat-zman-heading">
+                <Icon className="display-main-shabbat-zman-icon" aria-hidden strokeWidth={2.25} />
+                <span>{label}</span>
+              </span>
+              <span className="display-main-shabbat-zman-time display-accent">{time ?? "—"}</span>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <Card className="display-card display-daf-card">
+        <CardContent className="display-daf-content !p-0">
+          <div className="display-daf-yomi">
+            דף יומי: <span className="display-accent">{snapshot.dafYomi}</span>
+          </div>
+        </CardContent>
+      </Card>
     </>
   );
 }

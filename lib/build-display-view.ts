@@ -52,7 +52,7 @@ export type DisplayViewParams = {
   forceAdditions?: string | string[];
   /** תצוגה מקדימה של אריח בודד, למשל forceTile=aneinu */
   forceTile?: string | string[];
-  /** דריסת סגנון זמנית לתצוגה מקדימה, למשל style=royalBlue (לא משנה את ה-DB) */
+  /** דריסת סגנון זמנית לתצוגה מקדימה, למשל style=modern (לא משנה את ה-DB) */
   style?: string | string[];
   /** דריסת פלטה זמנית, למשל palette=inkIvory */
   palette?: string | string[];

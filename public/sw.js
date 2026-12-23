@@ -82,7 +82,11 @@ function fetchWithTimeout(request, ms) {
   return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(timer));
 }
 
+/** בפיתוח מקומי לא מגישים «תצוגה אחרונה» — HTML ישן מול קוד חדש גורם לשגיאת hydration. */
+const IS_LOCAL_DEV = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
+
 function isDisplayPath(url) {
+  if (IS_LOCAL_DEV) return false;
   return url.pathname === "/display" || url.pathname.startsWith("/display/");
 }
 

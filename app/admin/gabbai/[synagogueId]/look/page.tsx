@@ -16,6 +16,7 @@ import {
   DISPLAY_PALETTES,
   DISPLAY_STYLE_LABELS,
   DISPLAY_STYLES,
+  palettesForStyle,
   resolveDisplayPalette,
   styleUsesPalettes,
   type DisplayPalette,
@@ -285,7 +286,7 @@ export default function GabbaiLookPage({
                 value={minyan.displayPalette}
                 onChange={(e) => update({ displayPalette: e.target.value as DisplayPalette })}
               >
-                {DISPLAY_PALETTES.map((item) => (
+                {palettesForStyle(minyan.displayStyle).map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.label}
                   </option>

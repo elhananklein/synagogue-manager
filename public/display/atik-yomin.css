@@ -1,0 +1,901 @@
+/* «עתיק יומין» — קובץ עצמאי. נטען רק כשהסגנון הזה נבחר. לא חלק מ-globals.css. */
+
+.display.display--atikYomin {
+  --ay-ink: #231914;
+  --ay-ink-soft: #5c4634;
+  --ay-navy: #0b2563;
+  --ay-navy-deep: #07183f;
+  --ay-gold: #b89246;
+  --ay-gold-bright: #d9b66a;
+  --ay-parchment: #f3e8ce;
+  --ay-cream: #fff8e7;
+  --u: min(1vw, 1.7778vh);
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--ay-ink);
+  background: #14100c;
+  font-family: var(--font-royal), "Frank Ruhl Libre", "David Libre", serif;
+}
+
+.display.display--atikYomin .display-frame {
+  position: relative;
+  width: min(100vw, 177.78vh);
+  height: min(100vh, 56.25vw);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: url("/display/atik-yomin/frame.jpg") center / 100% 100% no-repeat;
+  box-shadow: none;
+}
+
+.display.display--atikYomin .display-header,
+.display.display--atikYomin .display-header--atik-yomin {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.display.display--atikYomin .display-ay-clock {
+  position: absolute;
+  left: 15.6%;
+  top: 17.7%;
+  width: 12.8%;
+  height: 8.9%;
+  display: grid;
+  place-items: center;
+  color: var(--ay-cream);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: calc(3.1 * var(--u));
+  letter-spacing: 0.04em;
+  pointer-events: auto;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+}
+
+.display.display--atikYomin .display-ay-clock .display-clock-text {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  line-height: 1;
+}
+
+.display.display--atikYomin .display-ay-bar {
+  position: absolute;
+  left: 29.2%;
+  right: 16.8%;
+  top: 18.2%;
+  height: 8.4%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(0.8 * var(--u));
+  padding: 0 calc(0.9 * var(--u));
+  color: var(--ay-ink);
+  pointer-events: auto;
+}
+
+.display.display--atikYomin .display-ay-day,
+.display.display--atikYomin .display-ay-date,
+.display.display--atikYomin .display-ay-name {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.display.display--atikYomin .display-ay-day,
+.display.display--atikYomin .display-ay-date {
+  font-size: calc(1.95 * var(--u));
+}
+
+.display.display--atikYomin .display-ay-name {
+  font-size: calc(1.85 * var(--u));
+  text-wrap: balance;
+  white-space: normal;
+  line-height: 1.05;
+}
+
+.display.display--atikYomin .display-ay-date {
+  cursor: pointer;
+  white-space: normal;
+  line-height: 1.05;
+}
+
+.display.display--atikYomin .display-screen-stage {
+  position: absolute;
+  left: 14.6%;
+  right: 14.6%;
+  top: 32.4%;
+  bottom: 18.2%;
+  z-index: 3;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.display.display--atikYomin .display-footer {
+  position: absolute;
+  left: 17%;
+  right: 17%;
+  bottom: 13.9%;
+  z-index: 4;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.display.display--atikYomin .display-footer-text {
+  color: var(--ay-navy);
+  opacity: 0.92;
+  font-weight: 700;
+}
+
+.display.display--atikYomin .display-card,
+.display.display--atikYomin .display-clock-screen,
+.display.display--atikYomin .display-bulletin-screen,
+.display.display--atikYomin .display-datetime-screen,
+.display.display--atikYomin .display-shabbat-screen,
+.display.display--atikYomin .display-main-grid {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--ay-ink);
+}
+
+.display.display--atikYomin .display-times-title,
+.display.display--atikYomin .display-parasha,
+.display.display--atikYomin .display-hebrew-date,
+.display.display--atikYomin .display-gregorian-date,
+.display.display--atikYomin .display-halacha-text,
+.display.display--atikYomin .display-halacha-intro,
+.display.display--atikYomin .display-daily-learning-name,
+.display.display--atikYomin .display-daily-learning-detail,
+.display.display--atikYomin .display-time-label,
+.display.display--atikYomin .display-time-value,
+.display.display--atikYomin .display-next-prayer,
+.display.display--atikYomin .display-omer-line,
+.display.display--atikYomin .display-shabbat-title,
+.display.display--atikYomin .display-shabbat-parasha,
+.display.display--atikYomin .display-occasion-greeting,
+.display.display--atikYomin .display-chanukah-title,
+.display.display--atikYomin .display-chanukah-greeting,
+.display.display--atikYomin .display-lessons-title,
+.display.display--atikYomin .display-lessons-frame-title {
+  color: var(--ay-ink);
+}
+
+.display.display--atikYomin .display-next-prayer,
+.display.display--atikYomin .display-time-value,
+.display.display--atikYomin .display-accent,
+.display.display--atikYomin .display-shabbat-zman-time {
+  color: var(--ay-navy);
+}
+
+.display.display--atikYomin .display-full-schedule-card,
+.display.display--atikYomin .display-full-schedule-header,
+.display.display--atikYomin .display-full-schedule-body {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--ay-ink);
+}
+
+.display.display--atikYomin .display-full-schedule-flow {
+  min-height: 0;
+  gap: clamp(0.4rem, 1.1vmin, 0.9rem);
+}
+
+.display.display--atikYomin .display-full-schedule-tile {
+  background: linear-gradient(180deg, #fff8ea 0%, #f3e8ce 100%);
+  border: 2px solid var(--ay-gold);
+  border-radius: 0.85rem;
+  box-shadow: inset 0 0 0 1px rgb(217 182 106 / 0.55);
+  color: var(--ay-ink);
+}
+
+.display.display--atikYomin .display-full-schedule-tile--prayer,
+.display.display--atikYomin .display-full-schedule-tile--lesson {
+  border-inline-start-width: 2px;
+  box-shadow: inset 0 0 0 1px rgb(217 182 106 / 0.55);
+}
+
+.display.display--atikYomin .display-full-schedule-tile-label,
+.display.display--atikYomin .display-full-schedule-tile--prayer .display-full-schedule-tile-label,
+.display.display--atikYomin .display-full-schedule-tile--lesson .display-full-schedule-tile-label,
+.display.display--atikYomin .display-full-schedule-tile-time,
+.display.display--atikYomin .display-full-schedule-tile-details {
+  color: var(--ay-ink);
+}
+
+.display.display--atikYomin .display-full-schedule-tile-time {
+  color: var(--ay-navy);
+  font-weight: 800;
+}
+
+.display.display--atikYomin .display-full-schedule-tile--past {
+  opacity: 0.48;
+  filter: none;
+}
+
+.display.display--atikYomin .display-full-schedule-tile--next {
+  background: linear-gradient(180deg, #16408f 0%, var(--ay-navy) 100%);
+  border-color: var(--ay-gold-bright);
+  outline: 2px solid rgb(217 182 106 / 0.9);
+  color: var(--ay-cream);
+  box-shadow: 0 8px 18px rgb(7 24 63 / 0.22);
+}
+
+.display.display--atikYomin .display-full-schedule-tile--next .display-full-schedule-tile-label,
+.display.display--atikYomin .display-full-schedule-tile--next .display-full-schedule-tile-time,
+.display.display--atikYomin .display-full-schedule-tile--next .display-full-schedule-tile-details {
+  color: var(--ay-cream);
+}
+
+.display.display--atikYomin .display-full-schedule-next-badge {
+  background: var(--ay-gold-bright);
+  color: var(--ay-navy-deep);
+}
+
+.display.display--atikYomin .display-full-schedule-arrow {
+  color: var(--ay-gold);
+}
+
+.display.display--atikYomin .display-full-schedule-arrow--to-next {
+  color: var(--ay-navy);
+  filter: none;
+}
+
+.display.display--atikYomin .display-time-row,
+.display.display--atikYomin .display-main-additions > *,
+.display.display--atikYomin .display-shabbat-zman-card,
+.display.display--atikYomin .display-lessons-tile {
+  background: rgb(255 248 234 / 0.72);
+  border: 1px solid rgb(184 146 70 / 0.55);
+  color: var(--ay-ink);
+}
+
+.display.display--atikYomin .display-time-row--next {
+  background: var(--ay-navy);
+  border-color: var(--ay-gold-bright);
+  color: var(--ay-cream);
+}
+
+.display.display--atikYomin .display-time-row--next .display-time-label,
+.display.display--atikYomin .display-time-row--next .display-time-value,
+.display.display--atikYomin .display-time-row--next .display-time-details {
+  color: var(--ay-cream);
+}
+
+.display.display--atikYomin .display-datetime-digital,
+.display.display--atikYomin .display-datetime-next-prayer {
+  color: var(--ay-navy);
+}
+
+.display.display--atikYomin .display-analog-clock-face {
+  background: #fff8ea;
+}
+
+.display.display--atikYomin .display-nav-edge:hover,
+.display.display--atikYomin .display-nav-edge:focus-visible {
+  background: rgb(11 37 99 / 0.08);
+}
+
+.display.display--atikYomin .display-main-grid,
+.display.display--atikYomin .display-prayer-times-card,
+.display.display--atikYomin .display-full-schedule-card,
+.display.display--atikYomin .display-info-card {
+  height: 100%;
+  min-height: 0;
+}
+
+/* ===== גדלים =====
+   הכול ב---u (אחוז מרוחב המסגרת), בלי תקרה ב-rem: כך הטקסט גדל יחד עם המסך. */
+
+/* ריפודי ברירת המחדל של הכרטיסים (1.5rem) מיותרים בתוך הקלף */
+.display.display--atikYomin .display-screen-stage > .display-card > div,
+.display.display--atikYomin .display-main-times-card > div {
+  padding: 0;
+}
+
+.display.display--atikYomin .display-screen-stage > .display-card > div:first-child:not(:last-child),
+.display.display--atikYomin .display-main-times-card > div:first-child:not(:last-child) {
+  padding-bottom: calc(0.7 * var(--u));
+}
+
+.display.display--atikYomin .display-footer-text {
+  font-size: calc(1.75 * var(--u));
+  line-height: 1.15;
+}
+
+.display.display--atikYomin .display-times-title,
+.display.display--atikYomin .display-halacha-title,
+.display.display--atikYomin .display-daily-learning-title,
+.display.display--atikYomin .display-lessons-title {
+  font-size: calc(3.3 * var(--u));
+  line-height: 1.1;
+}
+
+.display.display--atikYomin .display-next-prayer {
+  margin-top: calc(0.2 * var(--u));
+  font-size: calc(2.6 * var(--u));
+  line-height: 1.15;
+}
+
+/* מידע מרכזי */
+.display.display--atikYomin .display-info-card .display-info-stack {
+  gap: calc(0.7 * var(--u));
+  padding: 0 calc(3 * var(--u));
+}
+
+.display.display--atikYomin .display-info-card .display-info-stack .display-info-next-prayer {
+  flex: 0 0 auto;
+  font-size: calc(2.9 * var(--u));
+}
+
+.display.display--atikYomin .display-info-card .display-info-stack .display-main-date-content {
+  gap: 0;
+  padding: 0 !important;
+}
+
+.display.display--atikYomin .display-info-card .display-info-stack .display-parasha {
+  font-size: calc(4.6 * var(--u));
+  line-height: 1.15;
+}
+
+.display.display--atikYomin .display-info-card .display-info-stack .display-gregorian-date {
+  font-size: calc(2.7 * var(--u));
+  line-height: 1.2;
+}
+
+.display.display--atikYomin .display-info-card .display-info-stack .display-addition-content,
+.display.display--atikYomin .display-info-card .display-info-stack .display-daf-content {
+  padding: calc(0.3 * var(--u)) !important;
+}
+
+.display.display--atikYomin .display-info-card .display-info-stack .display-addition-text {
+  font-size: calc(3.5 * var(--u));
+}
+
+.display.display--atikYomin .display-info-card .display-info-stack .display-main-additions--many .display-addition-text {
+  font-size: calc(2.4 * var(--u));
+}
+
+.display.display--atikYomin .display-info-card .display-info-stack .display-daf-yomi {
+  font-size: calc(3.5 * var(--u));
+  line-height: 1.15;
+}
+
+/* זמני תפילות */
+.display.display--atikYomin .display-prayer-times-groups {
+  gap: calc(0.8 * var(--u));
+}
+
+.display.display--atikYomin .display-prayer-times-group {
+  gap: calc(1.5 * var(--u));
+}
+
+.display.display--atikYomin .display-prayer-times-group .display-time-section-title {
+  width: calc(15 * var(--u));
+  max-width: none;
+  font-size: calc(4 * var(--u));
+}
+
+.display.display--atikYomin .display-prayer-times-row-line {
+  gap: calc(0.8 * var(--u));
+}
+
+.display.display--atikYomin .display-prayer-times-row-line .display-prayer-times-cell.display-time-row {
+  flex: 1 1 calc(12 * var(--u));
+  min-width: calc(12 * var(--u));
+  min-height: calc(6 * var(--u));
+  padding: calc(0.4 * var(--u)) calc(0.8 * var(--u));
+  border-radius: calc(0.8 * var(--u));
+}
+
+.display.display--atikYomin .display-prayer-times-row-line .display-prayer-times-cell .display-prayer-times-time-main {
+  min-height: 0;
+}
+
+.display.display--atikYomin .display-prayer-times-row-line .display-prayer-times-cell .display-prayer-times-time-value {
+  font-size: calc(4.8 * var(--u));
+  line-height: 1;
+}
+
+.display.display--atikYomin .display-prayer-times-cell .display-prayer-times-cell-detail {
+  margin-top: calc(0.2 * var(--u));
+  font-size: calc(1.7 * var(--u));
+  line-height: 1.15;
+}
+
+/* לוח זמנים מלא */
+.display.display--atikYomin .display-full-schedule-flow {
+  min-height: 0;
+  gap: calc(0.8 * var(--u));
+}
+
+.display.display--atikYomin .display-full-schedule-tile {
+  gap: calc(0.2 * var(--u));
+  padding: calc(0.6 * var(--u)) calc(0.5 * var(--u)) calc(0.3 * var(--u));
+}
+
+.display.display--atikYomin .display-full-schedule-tile-label {
+  padding-inline: 0;
+  font-size: calc(1.95 * var(--u));
+  line-height: 1.08;
+}
+
+.display.display--atikYomin .display-full-schedule-tile-time {
+  font-size: calc(4.1 * var(--u));
+  line-height: 1;
+}
+
+.display.display--atikYomin .display-full-schedule-tile-details {
+  font-size: calc(1.3 * var(--u));
+  line-height: 1.1;
+}
+
+.display.display--atikYomin .display-full-schedule-next-badge,
+.display.display--atikYomin .display-full-schedule-day-tag {
+  top: calc(-1.2 * var(--u));
+  font-size: calc(1.45 * var(--u));
+  padding: 0 calc(0.6 * var(--u));
+}
+
+.display.display--atikYomin .display-full-schedule-day-tag {
+  background: var(--ay-gold-bright);
+  color: var(--ay-ink);
+}
+
+/* התג יושב על קו המסגרת של האריח — משאירים לו מקום */
+.display.display--atikYomin .display-full-schedule-fit-inner {
+  padding-top: calc(1.2 * var(--u));
+}
+
+/* השעה ממלאת את האריח, והחץ נופל מתחתיה */
+.display.display--atikYomin .display-full-schedule-arrow {
+  display: none;
+}
+
+.display.display--atikYomin .display-time-tomorrow-note {
+  margin-top: 0;
+  font-size: calc(1.5 * var(--u));
+  opacity: 1;
+}
+
+/* המסך הראשי: מידע + רשימת זמנים נגללת */
+.display.display--atikYomin .display-main-grid:not(.display-main-grid--info-only) {
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: calc(1.2 * var(--u));
+}
+
+.display.display--atikYomin .display-main-grid .display-main-primary-stack {
+  gap: calc(0.8 * var(--u));
+}
+
+.display.display--atikYomin .display-main-grid .display-main-primary-stack .display-main-date-content,
+.display.display--atikYomin .display-main-grid .display-main-primary-stack .display-addition-content,
+.display.display--atikYomin .display-main-grid .display-main-primary-stack .display-daf-content {
+  min-height: 0;
+  gap: 0;
+  padding: calc(0.3 * var(--u)) !important;
+}
+
+.display.display--atikYomin .display-main-grid .display-main-primary-stack .display-parasha {
+  font-size: calc(4.4 * var(--u));
+  line-height: 1.12;
+}
+
+.display.display--atikYomin .display-main-grid .display-main-primary-stack .display-gregorian-date {
+  font-size: calc(2.5 * var(--u));
+  line-height: 1.2;
+}
+
+.display.display--atikYomin .display-main-grid .display-main-primary-stack .display-addition-text {
+  font-size: calc(3 * var(--u));
+}
+
+.display.display--atikYomin .display-main-grid .display-main-primary-stack .display-main-additions--many .display-addition-text {
+  font-size: calc(2 * var(--u));
+}
+
+.display.display--atikYomin .display-main-grid .display-main-primary-stack .display-daf-yomi {
+  font-size: calc(3.3 * var(--u));
+}
+
+.display.display--atikYomin .display-main-times-card .display-times-title {
+  font-size: calc(2.7 * var(--u));
+}
+
+.display.display--atikYomin .display-main-times-card .display-next-prayer {
+  font-size: calc(1.8 * var(--u));
+}
+
+.display.display--atikYomin .display-main-times-card .display-times-list {
+  padding: 0 calc(0.4 * var(--u));
+}
+
+.display.display--atikYomin .display-main-times-card .display-time-section-title {
+  font-size: calc(2 * var(--u));
+}
+
+.display.display--atikYomin .display-main-times-card .display-time-row {
+  padding: calc(0.5 * var(--u)) calc(0.8 * var(--u));
+}
+
+.display.display--atikYomin .display-main-times-card .display-time-main {
+  gap: calc(0.6 * var(--u));
+}
+
+.display.display--atikYomin .display-main-times-card .display-time-label {
+  font-size: calc(2.05 * var(--u));
+  line-height: 1.12;
+}
+
+.display.display--atikYomin .display-main-times-card .display-time-value {
+  font-size: calc(2.7 * var(--u));
+}
+
+.display.display--atikYomin .display-main-times-card .display-time-details {
+  font-size: calc(1.5 * var(--u));
+}
+
+/* הלכה — הגודל נקבע לפי אורך הסעיף (ayHalachaSize) */
+.display.display--atikYomin .display-halacha-title {
+  font-size: calc(2.4 * var(--u));
+}
+
+.display.display--atikYomin .display-halacha-text,
+.display.display--atikYomin .display-halacha-intro {
+  font-size: calc(var(--ay-halacha-size, 2.2) * var(--u));
+  line-height: 1.32;
+}
+
+.display.display--atikYomin .display-halacha-signature {
+  margin-top: 0.5em;
+  padding-top: 0.3em;
+}
+
+/* לימוד יומי */
+.display.display--atikYomin .display-daily-learning-fit,
+.display.display--atikYomin .display-lessons-fit {
+  align-items: flex-start;
+  justify-content: center;
+}
+
+/* AutoFit מרחיב את הפנים כשהוא מכווץ; בלי זה flex מחזיר אותו לצר */
+.display.display--atikYomin .display-daily-learning-fit > .display-autofit-inner,
+.display.display--atikYomin .display-lessons-fit > .display-autofit-inner {
+  flex-shrink: 0;
+  max-width: none;
+  padding: 0;
+  transform-origin: top center;
+}
+
+.display.display--atikYomin .display-daily-learning-list {
+  gap: calc(0.5 * var(--u));
+}
+
+.display.display--atikYomin .display-daily-learning-row {
+  padding: calc(0.4 * var(--u)) calc(0.9 * var(--u));
+  border-color: rgb(184 146 70 / 0.55);
+}
+
+.display.display--atikYomin .display-daily-learning-name,
+.display.display--atikYomin .display-daily-learning-detail {
+  font-size: calc(2.3 * var(--u));
+  line-height: 1.15;
+}
+
+/* שיעורים — שני אריחים בשורה, אריח בודד נמתח */
+.display.display--atikYomin .display-lessons-board,
+.display.display--atikYomin .display-lessons-day-blocks,
+.display.display--atikYomin .display-lessons-block-body,
+.display.display--atikYomin .display-lessons-row {
+  gap: calc(0.7 * var(--u));
+}
+
+.display.display--atikYomin .display-lessons-row--parallel .display-lessons-tile {
+  flex: 1 1 calc(50% - 0.7 * var(--u));
+}
+
+.display.display--atikYomin .display-lessons-tile {
+  gap: calc(1.2 * var(--u));
+  padding: calc(0.6 * var(--u)) calc(1.2 * var(--u));
+}
+
+.display.display--atikYomin .display-lessons-day-title {
+  margin-bottom: calc(0.3 * var(--u));
+  font-size: calc(2.8 * var(--u));
+  line-height: 1.1;
+}
+
+.display.display--atikYomin .display-lessons-frame-header {
+  margin-bottom: calc(0.5 * var(--u));
+  border-bottom-color: rgb(184 146 70 / 0.55);
+}
+
+.display.display--atikYomin .display-lessons-frame-title {
+  font-size: calc(2.6 * var(--u));
+  line-height: 1.1;
+}
+
+.display.display--atikYomin .display-lessons-tile-time {
+  font-size: calc(3.8 * var(--u));
+}
+
+.display.display--atikYomin .display-lessons-tile-title {
+  font-size: calc(2.7 * var(--u));
+}
+
+.display.display--atikYomin .display-lessons-tile-details,
+.display.display--atikYomin .display-lessons-frame-subtitle {
+  font-size: calc(2 * var(--u));
+}
+
+/* שעון */
+.display.display--atikYomin .display-datetime-screen {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.display.display--atikYomin .display-datetime-pair {
+  width: 100%;
+  height: 100%;
+  flex-wrap: nowrap;
+  gap: calc(3 * var(--u));
+}
+
+.display.display--atikYomin .display-datetime-digital-col {
+  transform: none;
+}
+
+.display.display--atikYomin .display-analog-clock {
+  width: calc(25 * var(--u));
+}
+
+.display.display--atikYomin .display-datetime-digital {
+  font-size: calc(10.5 * var(--u));
+}
+
+.display.display--atikYomin .display-datetime-next-prayer {
+  margin-top: calc(1.4 * var(--u));
+  font-size: calc(3 * var(--u));
+}
+
+/* שבת, עומר ומסכים ממורכזים */
+.display.display--atikYomin .display-shabbat-screen {
+  padding: 0;
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-inner {
+  width: 100%;
+  height: 100%;
+  gap: calc(0.8 * var(--u));
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-hero {
+  flex: 0 0 auto;
+  gap: calc(1.5 * var(--u));
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-heading {
+  gap: 0;
+  padding-inline-start: calc(4 * var(--u));
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-title {
+  font-size: calc(2.1 * var(--u));
+  line-height: 1.15;
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-parasha {
+  font-size: calc(3.9 * var(--u));
+  line-height: 1.1;
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-mevarchim,
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-haftarah,
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-haftarah[data-has-mincha] {
+  margin: 0;
+  font-size: calc(1.9 * var(--u));
+  line-height: 1.15;
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-zmanim {
+  flex: 0 0 auto;
+  width: calc(27 * var(--u));
+  max-width: none;
+  gap: calc(0.8 * var(--u));
+  padding-inline-end: calc(3 * var(--u));
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-zman-content {
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(0.2 * var(--u));
+  padding: calc(0.6 * var(--u)) calc(0.4 * var(--u));
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-zman-label {
+  font-size: calc(1.8 * var(--u));
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-zman-icon {
+  width: calc(1.7 * var(--u));
+  height: calc(1.7 * var(--u));
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-zman-time {
+  font-size: calc(3.6 * var(--u));
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-day-title,
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-period-title {
+  margin: 0 0 calc(0.3 * var(--u));
+  font-size: calc(2.2 * var(--u));
+  line-height: 1.1;
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-periods {
+  gap: calc(1.2 * var(--u));
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-period-list {
+  gap: calc(0.4 * var(--u));
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-period-item {
+  flex: 1 1 0;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: calc(0.6 * var(--u));
+  height: auto;
+  min-height: 0;
+  max-height: calc(5.4 * var(--u));
+  padding: 0 calc(0.9 * var(--u));
+  border: 1px solid rgb(184 146 70 / 0.55);
+  border-radius: calc(0.7 * var(--u));
+  background: rgb(255 248 234 / 0.72);
+  font-size: calc(2 * var(--u));
+  line-height: 1.08;
+  text-align: start;
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-period-label {
+  font-size: 0.95em;
+  line-height: 1.05;
+}
+
+.display.display--atikYomin .display-shabbat-screen .display-shabbat-period-time {
+  order: 1;
+  color: var(--ay-navy);
+  font-size: 1.25em;
+}
+
+.display.display--atikYomin .display-clock-screen {
+  padding: 0;
+}
+
+/* צום */
+.display.display--atikYomin .display-fast-screen {
+  height: 100%;
+  gap: calc(0.9 * var(--u));
+  padding: 0;
+}
+
+.display.display--atikYomin .display-fast-screen .display-fast-bounds,
+.display.display--atikYomin .display-fast-screen .display-fast-screen-mincha {
+  width: calc(56 * var(--u));
+  max-width: 100%;
+  gap: calc(1 * var(--u));
+}
+
+.display.display--atikYomin .display-fast-screen .display-fast-bound-content,
+.display.display--atikYomin .display-fast-screen .display-fast-screen-mincha-content {
+  min-height: 0;
+  padding: calc(0.5 * var(--u)) !important;
+}
+
+.display.display--atikYomin .display-fast-screen .display-fast-bound-card,
+.display.display--atikYomin .display-fast-screen .display-fast-screen-mincha {
+  border: 1px solid rgb(184 146 70 / 0.55);
+  background: rgb(255 248 234 / 0.72);
+}
+
+.display.display--atikYomin .display-fast-screen-title {
+  font-size: calc(4.4 * var(--u));
+  line-height: 1.1;
+}
+
+.display.display--atikYomin .display-fast-screen .display-fast-bound-label,
+.display.display--atikYomin .display-fast-screen-mincha-label,
+.display.display--atikYomin .display-fast-screen-mincha-empty {
+  font-size: calc(2.3 * var(--u));
+}
+
+.display.display--atikYomin .display-fast-screen .display-fast-bound-time {
+  color: var(--ay-navy);
+  font-size: calc(4.2 * var(--u));
+}
+
+.display.display--atikYomin .display-fast-screen-mincha-time {
+  color: var(--ay-navy);
+  font-size: calc(5.2 * var(--u));
+}
+
+/* מודעות */
+.display.display--atikYomin .display-bulletin-screen {
+  padding: 0;
+  gap: calc(0.8 * var(--u));
+}
+
+.display.display--atikYomin .display-bulletin-title {
+  font-size: calc(4.2 * var(--u));
+}
+
+.display.display--atikYomin .display-bulletin-text {
+  max-width: none;
+  font-size: calc(3.2 * var(--u));
+}
+
+.display.display--atikYomin .display-bulletin-caption {
+  font-size: calc(2.1 * var(--u));
+}
+
+/* טקסטים משניים — בלי זה הם יורשים צהוב שלא נקרא על הקלף. */
+.display.display--atikYomin .display-halacha-source,
+.display.display--atikYomin .display-halacha-signature,
+.display.display--atikYomin .display-lessons-day-title,
+.display.display--atikYomin .display-lessons-tile-time {
+  color: var(--ay-navy);
+}
+
+.display.display--atikYomin .display-lessons-tile-title {
+  color: var(--ay-ink);
+}
+
+.display.display--atikYomin .display-lessons-tile-details,
+.display.display--atikYomin .display-lessons-frame-subtitle,
+.display.display--atikYomin .display-lessons-empty {
+  color: var(--ay-ink-soft);
+}
+
+/* פלטת «אדום עתיק» — אותה פריסה, מסגרת וצבעי הדגשה אדומים. */
+.display.display--atikYomin.display-palette--antiqueRed,
+.display.display--atikYomin[data-display-palette="antiqueRed"] {
+  --ay-navy: #6e1420;
+  --ay-navy-deep: #4a0c14;
+}
+
+.display.display--atikYomin.display-palette--antiqueRed .display-frame,
+.display.display--atikYomin[data-display-palette="antiqueRed"] .display-frame {
+  background-image: url("/display/atik-yomin/frame-red.jpg");
+}
+
+.display.display--atikYomin.display-palette--antiqueRed .display-full-schedule-tile--next,
+.display.display--atikYomin[data-display-palette="antiqueRed"] .display-full-schedule-tile--next {
+  background: linear-gradient(180deg, #8d2430 0%, var(--ay-navy) 100%);
+  box-shadow: 0 8px 18px rgb(74 12 20 / 0.22);
+}
