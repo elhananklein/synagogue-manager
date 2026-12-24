@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "sql:full": "node scripts/build-full-migration.mjs"
   },
   "dependencies": {
     "@hebcal/core": "^6.9.2",

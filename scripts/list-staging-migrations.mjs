@@ -10,11 +10,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const supabaseDir = path.join(root, "supabase");
 
 /** סדר להרצה בסביבה חדשה. קבצים שלא קיימים — מדלגים עם אזהרה. */
-const ORDER = [
+export const ORDER = [
   "schema.sql",
   "policies.sql",
   "daily-halacha-drop-date-column.sql",
-  "daily-halacha-kitzur-migration.sql",
   "multi-tenant.sql",
   "synagogue-halacha-settings-migration.sql",
   "auth-admins-migration.sql",
@@ -25,9 +24,6 @@ const ORDER = [
   "minyanim-royalblue-and-footer-migration.sql",
   "minyanim-verybold-palette-migration.sql",
   "minyanim-verybold-palette-burgundy-migration.sql",
-  "minyanim-atik-yomin-style-migration.sql",
-  "minyanim-atik-yomin-palette-migration.sql",
-  "minyanim-remove-old-styles-migration.sql",
   "minyanim-display-font-migration.sql",
   "minyanim-haftarah-minhag-migration.sql",
   "minyanim-daily-learning-keys-migration.sql",
@@ -72,28 +68,37 @@ const ORDER = [
   "aliyah-messages-migration.sql",
   "service-duties-migration.sql",
   "gabbai-query-indexes-migration.sql",
+  "hub-minyan-migration.sql",
+  "family-parents-migration.sql",
   "push-notifications-migration.sql",
   "system-announcements-migration.sql",
-  "system-announcements-source-hash-migration.sql"
+  "system-announcements-source-hash-migration.sql",
+  "2026-12-23-display-styles-migration.sql",
+  "2026-12-24-rls-migration.sql"
 ];
 
-const SKIP = new Set([
+export const SKIP = new Set([
+  "daily-halacha-kitzur-migration.sql",
   "truncate-daily-halacha.sql",
   "truncate-daily-halacha-delete.sql",
   "minyan-prayers-fix-motsash-typo.sql"
 ]);
 
-let n = 0;
-for (const name of ORDER) {
-  const full = path.join(supabaseDir, name);
-  n += 1;
-  if (!existsSync(full)) {
-    console.log(`${String(n).padStart(2, "0")}. MISSING  ${name}`);
-    continue;
+function printOrder() {
+  let n = 0;
+  for (const name of ORDER) {
+    const full = path.join(supabaseDir, name);
+    n += 1;
+    if (!existsSync(full)) {
+      console.log(`${String(n).padStart(2, "0")}. MISSING  ${name}`);
+      continue;
+    }
+    console.log(`${String(n).padStart(2, "0")}. ${name}`);
   }
-  console.log(`${String(n).padStart(2, "0")}. ${name}`);
+
+  console.log("\nדלגו בסביבה חדשה:");
+  for (const name of SKIP) console.log(`  - ${name}`);
+  console.log("\nאחרי הכל: docs/staging-seed.sql");
 }
 
-console.log("\nדלגו בסביבה חדשה:");
-for (const name of SKIP) console.log(`  - ${name}`);
-console.log("\nאחרי הכל: docs/staging-seed.sql");
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) printOrder();

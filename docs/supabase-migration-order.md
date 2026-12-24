@@ -3,10 +3,15 @@
 הרצה ב־**SQL Editor** של פרויקט Supabase, קובץ־קובץ לפי המספור למטה.  
 רוב הקבצים idempotent (`if not exists` / `add column if not exists`), אבל **סדר מסכי התצוגה חשוב** — כל מיגרציית מסך מחליפה את ה־CHECK על `screen_key`.
 
+## הדרך הקצרה: קובץ אחד
+
+למסד חדש וריק מריצים רק את `supabase/full-migration.sql` — הוא כולל את כל הרשימה למטה. נוצר עם `npm run sql:full`; לא לערוך ידנית. הקובץ מקים מבנה בלבד, בלי נתונים.
+
 ## דלג בסביבה חדשה (חד־פעמיים / תחזוקת פרוד ישן)
 
 | קובץ | למה לדלג |
 |---|---|
+| `daily-halacha-kitzur-migration.sql` | פונה לעמודה ישנה `halacha_date` ונכשל במסד חדש; התוכן שלו כבר ב־`schema.sql` |
 | `truncate-daily-halacha.sql` | מרוקן הלכה — לא רלוונטי לסטגי׳ ריק |
 | `truncate-daily-halacha-delete.sql` | כנ״ל |
 | `minyan-prayers-fix-motsash-typo.sql` | תיקון נתונים בפרוד ישן |
@@ -19,7 +24,7 @@
 1. `schema.sql` — הרחבות, טבלאות ישנות, `set_updated_at`
 2. `policies.sql` — RLS בסיסי ללוח זמנים / הלכה
 3. `daily-halacha-drop-date-column.sql`
-4. `daily-halacha-kitzur-migration.sql`
+4. (`daily-halacha-kitzur-migration.sql` — לדלג, ראו למעלה)
 5. `multi-tenant.sql` — `synagogues`, `minyanim`, מסכים ראשוניים
 6. `synagogue-halacha-settings-migration.sql` — משלים/מיישר הגדרות הלכה
 
@@ -34,9 +39,6 @@
 12. `minyanim-royalblue-and-footer-migration.sql`
 13. `minyanim-verybold-palette-migration.sql`
 14. `minyanim-verybold-palette-burgundy-migration.sql`
-    - `minyanim-atik-yomin-style-migration.sql`
-    - `minyanim-atik-yomin-palette-migration.sql`
-    - `minyanim-remove-old-styles-migration.sql` — אחרי שהקוד בלי «עץ וכסף» ו«כחול מלכותי» באוויר
 15. `minyanim-display-font-migration.sql`
 16. `minyanim-haftarah-minhag-migration.sql`
 17. `minyanim-daily-learning-keys-migration.sql`
@@ -97,6 +99,10 @@
 62. `system-announcements-migration.sql`
 63. `system-announcements-source-hash-migration.sql`
 
+### 9. שינויים לפי תאריך
+64. `2026-12-23-display-styles-migration.sql` — «עתיק יומין», והסרת «עץ וכסף» ו«כחול מלכותי»
+65. `2026-12-24-rls-migration.sql` — נעילת גישה ישירה לכל הטבלאות
+
 ## אחרי המיגרציות
 1. Seed — ראו [`staging.md`](staging.md#seed-מינימלי) ו־[`staging-seed.sql`](staging-seed.sql)
 2. מנהל־על — ראו [`staging.md`](staging.md#מנהל-על-system-admin)
@@ -115,4 +121,4 @@ where conrelid = 'public.minyan_display_screens'::regclass
 צריך לכלול לפחות: `memorial`, `serviceDuties`, `allMinyanPrayers`, `chanukah`, `lessons`, `netz`, `fast`.
 
 ## קובץ חדש בעתיד
-כשמוסיפים `supabase/*-migration.sql` חדש — להוסיף אותו **בסוף הקבוצה הרלוונטית** במסמך הזה, ולהריץ קודם ב־Staging ואז בפרוד.
+כשמוסיפים `supabase/*-migration.sql` חדש — קובץ אחד לכל סבב שינויים, בשם `YYYY-MM-DD-נושא-migration.sql`. להוסיף אותו **בסוף** המסמך הזה ובסוף `ORDER` ב־`scripts/list-staging-migrations.mjs`, להריץ `npm run sql:full` כדי לעדכן את הקובץ הגדול, ואז להריץ את הקובץ החדש קודם ב־Staging ואז בפרוד.
